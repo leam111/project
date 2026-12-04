@@ -8,14 +8,9 @@ def hello():
 
 
 
-
-
-
 @app.get("/lea")
 def leawriting():
     return {"message":"you just wrote your own api in PYTHON"}
-
-
 
 @app.get("/claude")
 def claude():
