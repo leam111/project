@@ -2,8 +2,10 @@ venv/
 *.jpg
 *.jpeg
 *.png
+.env
 
 __pycache__/
 
 
 node_modules/
+
