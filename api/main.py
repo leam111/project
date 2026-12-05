@@ -1,6 +1,20 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+import os 
+from dotenv import load_dotenv
+from supabase import create_client 
+load_dotenv()
+
+
+supabase=create_client(
+    os.getenv("SUPABASE_URL"),
+    os.getenv("SUPABASE_SECRET_KEY"),
+    )
+
+
+
+
 
 app = FastAPI()
 
@@ -29,3 +43,9 @@ def leawriting():
 @app.get("/claude")
 def claude():
     return {"message":"claude you just did this!!"}
+
+
+@app.get("/testing")
+def testing():
+    result = supabase.table("test").select("*").execute()
+    return result.data
