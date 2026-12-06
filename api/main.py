@@ -1,5 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,UploadFile,File,HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+
+
 
 import os 
 from dotenv import load_dotenv
@@ -49,3 +51,26 @@ def claude():
 def testing():
     result = supabase.table("test").select("*").execute()
     return result.data
+
+
+
+ALLOWED_TYPES=["image/jpeg","image/png","image/webp"]
+MAX_SIZE=5*1024*1024 #5 mb in bytes
+
+
+
+@app.post("/uploadpic")
+async def uploadpic(file: UploadFile = File(...)):
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(status_code=400, detail="Please upload a JPG, PNG or WEBP photo.")
+
+    contents = await file.read()
+
+    if len(contents) > MAX_SIZE:
+        raise HTTPException(status_code=413, detail="Photo is too big. The maximum is 5 MB.")
+
+    return {
+        "filename": file.filename,
+        "content_type": file.content_type,
+        "size_bytes": len(contents),
+    }
