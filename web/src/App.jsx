@@ -31,7 +31,7 @@ const data = await response.json();
 if(response.ok){
     setResult(data.filename+":"+data.size_bytes+" bytes");
 }else{
-    setResult(data.detail)
+    setResult(data.detail) //meaning itll show the error message thats from the backend aka :         raise HTTPException(status_code=400, detail="Please upload a JPG, PNG or WEBP photo.")
 }}
 
 return (<>
