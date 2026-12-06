@@ -1,7 +1,12 @@
 from fastapi import FastAPI,UploadFile,File,HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from io import BytesIO
+from PIL import Image,UnidentifiedImageError
+from rembg import remove , new_session
+from fastapi.responses import Response 
 
 
+session = new_session("silueta")
 
 import os 
 from dotenv import load_dotenv
@@ -74,3 +79,25 @@ async def uploadpic(file: UploadFile = File(...)):
         "content_type": file.content_type,
         "size_bytes": len(contents),
     }
+
+
+
+
+
+@app.post("/cutout")
+async def cutout(file:UploadFile = File(...)):
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(status_code=400,detail="please upload a jpg,png or webp photo")
+      
+    contents=await file.read()
+    if len(contents)>MAX_SIZE:
+        raise HTTPException(status_code=413,detail="photo is too big , the maximum is 5 mb")
+
+    try:
+        photo=Image.open(BytesIO(contents))
+    except UnidentifiedImageError:
+        raise HTTPException(status_code=400,detail="the file is not a readable image")
+    result = remove(photo,session=session)
+    buffer=BytesIO()
+    result.save(buffer,format="PNG")
+    return Response(content=buffer.getvalue(),media_type="image/png")
