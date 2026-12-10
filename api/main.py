@@ -1,10 +1,12 @@
+from sys import path
+
 from fastapi import FastAPI,UploadFile,File,HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from io import BytesIO
 from PIL import Image,UnidentifiedImageError
 from rembg import remove , new_session
 from fastapi.responses import Response 
-
+import uuid
 
 session = new_session("silueta")
 
@@ -100,4 +102,8 @@ async def cutout(file:UploadFile = File(...)):
     result = remove(photo,session=session)
     buffer=BytesIO()
     result.save(buffer,format="PNG")
-    return Response(content=buffer.getvalue(),media_type="image/png")#in this line its returning the image but cutout 
+    file_id = str(uuid.uuid4())
+    path = f"{file_id}.png"
+    supabase.storage.from_("cutouts").upload(path,buffer.getvalue(),{"content-type":"image/png"})
+    public_url = supabase.storage.from_("cutouts").get_public_url(path)
+    return {"url": public_url}

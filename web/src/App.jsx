@@ -7,13 +7,6 @@ const [file,setFile]=useState(null);
 const[result,setResult]=useState("") ;
 const[address,setAddress]=useState("")
 
-useEffect(()=>{
-fetch("http://127.0.0.1:8000/")
-.then((response)=>response.json())
-.then((data)=>setMessage(data.message));
-},[])
-
-
 
 const handleUpload =async()=>{
 if(!file){
@@ -29,17 +22,19 @@ const response = await fetch("http://127.0.0.1:8000/cutout",{
     body:formData
 });
 
+const data = await response.json();
+
 if(response.ok){
-const data = await response.blob();
-    
-
-const image = URL.createObjectURL(data);
-setAddress(image)
+    setAddress(data.url)
+    setResult("cutout done")
 }else{
-    const data = await response.json()
-setResult(data.detail)
+    setResult("error in cutout")
+}
 
-}}
+
+
+
+}
 
 return (<>
 <h1>welcome to my closet frontenddd</h1>
