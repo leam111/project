@@ -100,4 +100,4 @@ async def cutout(file:UploadFile = File(...)):
     result = remove(photo,session=session)
     buffer=BytesIO()
     result.save(buffer,format="PNG")
-    return Response(content=buffer.getvalue(),media_type="image/png")
+    return Response(content=buffer.getvalue(),media_type="image/png")#in this line its returning the image but cutout 
