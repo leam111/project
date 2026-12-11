@@ -1,6 +1,6 @@
 from sys import path
 
-from fastapi import FastAPI,UploadFile,File,HTTPException
+from fastapi import FastAPI, Form,UploadFile,File,HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from io import BytesIO
 from PIL import Image,UnidentifiedImageError
@@ -87,7 +87,7 @@ async def uploadpic(file: UploadFile = File(...)):
 
 
 @app.post("/cutout")
-async def cutout(file:UploadFile = File(...)):
+async def cutout(file:UploadFile = File(...) ,name:str=Form(...),category:str=Form(...)):
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400,detail="please upload a jpg,png or webp photo")
       
@@ -99,6 +99,13 @@ async def cutout(file:UploadFile = File(...)):
         photo=Image.open(BytesIO(contents))
     except UnidentifiedImageError:
         raise HTTPException(status_code=400,detail="the file is not a readable image")
+    name=name.strip()
+    category=category.strip().lower()
+    if(category not in ["top","bottom"]):
+        raise HTTPException(status_code=400,detail="category must be either 'top' or 'bottom'")
+    if(name=="" or len(name)>50):
+        raise HTTPException(status_code=400,detail="name cannot be empty")
+    
     result = remove(photo,session=session)
     buffer=BytesIO()
     result.save(buffer,format="PNG")
@@ -106,4 +113,5 @@ async def cutout(file:UploadFile = File(...)):
     path = f"{file_id}.png"
     supabase.storage.from_("cutouts").upload(path,buffer.getvalue(),{"content-type":"image/png"})
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
-    return {"url": public_url}
+    supabase.table("closet").insert({"name": name, "category": category, "image_path": path}).execute()
+    return {"url": public_url ,"name":name,"category":category}
