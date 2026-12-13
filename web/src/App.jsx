@@ -8,6 +8,17 @@ const[result,setResult]=useState("") ;
 const[address,setAddress]=useState("")
 const[category,setCategory]=useState("top")
 const[name,setName]=useState("")
+const[items,setItems]=useState([])
+
+
+
+useEffect(() => {
+  fetch("http://127.0.0.1:8000/getAll")
+    .then((response) => response.json())
+    .then((data) => setItems(data))
+}, [])
+
+
 
 
 const handleUpload =async()=>{
@@ -66,6 +77,19 @@ return (<>
 
 <p>you chose {category}</p>
 <p>your name is {name}</p>
+
+
+
+{items.map((item) => (
+  <div key={item.id}>
+    <img src={item.url} width="150" />
+    <p>{item.name} ({item.category})</p>
+  </div>
+))}
+
+
+
+
 
 </>)
 }

@@ -86,6 +86,16 @@ async def uploadpic(file: UploadFile = File(...)):
 
 
 
+@app.get("/getAll")
+async def getAll():
+    result = supabase.table("closet").select("*").execute()
+
+    for item in result.data:
+        item["url"] = supabase.storage.from_("cutouts").get_public_url(item["image_path"])
+    return result.data
+
+
+
 @app.post("/cutout")
 async def cutout(file:UploadFile = File(...) ,name:str=Form(...),category:str=Form(...)):
     if file.content_type not in ALLOWED_TYPES:
@@ -113,5 +123,5 @@ async def cutout(file:UploadFile = File(...) ,name:str=Form(...),category:str=Fo
     path = f"{file_id}.png"
     supabase.storage.from_("cutouts").upload(path,buffer.getvalue(),{"content-type":"image/png"})
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
-    supabase.table("closet").insert({"name": name, "category": category, "image_path": path}).execute()
+    supabase.table("closet").insert({"name": name, "category": category, "url": public_url}).execute()
     return {"url": public_url ,"name":name,"category":category}
