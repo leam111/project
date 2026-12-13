@@ -123,5 +123,5 @@ async def cutout(file:UploadFile = File(...) ,name:str=Form(...),category:str=Fo
     path = f"{file_id}.png"
     supabase.storage.from_("cutouts").upload(path,buffer.getvalue(),{"content-type":"image/png"})
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
-    supabase.table("closet").insert({"name": name, "category": category, "url": public_url}).execute()
+    supabase.table("closet").insert({"name": name, "category": category, "image_path": path}).execute()
     return {"url": public_url ,"name":name,"category":category}

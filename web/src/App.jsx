@@ -9,16 +9,18 @@ const[address,setAddress]=useState("")
 const[category,setCategory]=useState("top")
 const[name,setName]=useState("")
 const[items,setItems]=useState([])
+const [uploading,setUploading]=useState(false)
 
 
-
-useEffect(() => {
+const loadItems = () => {
   fetch("http://127.0.0.1:8000/getAll")
     .then((response) => response.json())
     .then((data) => setItems(data))
+}
+
+useEffect(() => {
+  loadItems()
 }, [])
-
-
 
 
 const handleUpload =async()=>{
@@ -34,10 +36,13 @@ if(name.trim()===""){
 
 setResult("working ....")
 setAddress("")
+
 const formData = new FormData();
 formData.append("file",file );
 formData.append("name",name);
 formData.append("category",category)
+setUploading(true)
+
 
 const response = await fetch("http://127.0.0.1:8000/cutout",{
     method:"POST",
@@ -49,9 +54,12 @@ const data = await response.json();
 if(response.ok){
     setAddress(data.url)
     setResult("cutout done")
+    loadItems()
 }else{
     setResult(data.detail)
 }
+
+setUploading(false)
 }
 
 return (<>
@@ -69,7 +77,7 @@ return (<>
 <p>Photo</p>
 <input type="file"  onChange={(e)=>setFile(e.target.files[0])}/>
 
-<button onClick={handleUpload}>Upload</button>
+<button onClick={handleUpload} disabled={uploading}>Upload</button>
 
 <p>{result}</p>
 
@@ -86,10 +94,6 @@ return (<>
     <p>{item.name} ({item.category})</p>
   </div>
 ))}
-
-
-
-
 
 </>)
 }
