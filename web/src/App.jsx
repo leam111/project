@@ -2,7 +2,6 @@ import { useState,useEffect } from "react"
 
 
 const App = () =>{
-const [message,setMessage]=useState("loading...");
 const [file,setFile]=useState(null);
 const[result,setResult]=useState("") ;
 const[address,setAddress]=useState("")
@@ -64,7 +63,6 @@ setUploading(false)
 
 return (<>
 <h1>welcome to my closet frontenddd</h1>
-<p>{message}</p>
 
 <p>Name:</p>
 <input type="text" value ={name} onChange={(e)=>setName(e.target.value)}/>
@@ -75,7 +73,7 @@ return (<>
 </select>
 
 <p>Photo</p>
-<input type="file"  onChange={(e)=>setFile(e.target.files[0])}/>
+<input type="file" accept="image/*"  onChange={(e)=>setFile(e.target.files[0])}/>
 
 <button onClick={handleUpload} disabled={uploading}>Upload</button>
 
@@ -83,8 +81,7 @@ return (<>
 
 {address.length>0  &&<img src={address}/>}
 
-<p>you chose {category}</p>
-<p>your name is {name}</p>
+
 
 
 
