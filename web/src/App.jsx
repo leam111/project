@@ -88,12 +88,29 @@ return (<>
 
 
 
-{items.map((item) => (
-  <div key={item.id}>
-    <img src={item.url} width="150" />
-    <p>{item.name} ({item.category})</p>
-  </div>
-))}
+<div style={{
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
+  gap: "16px",
+  marginTop: "24px"
+}}>
+  {items.map(item => (
+    <div key={item.id} style={{
+      background: "#fff",
+      borderRadius: "12px",
+      padding: "12px",
+      boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+      textAlign: "center"
+    }}>
+      <img
+        src={item.url}
+        style={{ width: "100%", height: "180px", objectFit: "contain" }}
+      />
+      <p style={{ margin: "8px 0 0", fontWeight: "600" }}>{item.name}</p>
+      <p style={{ margin: 0, fontSize: "13px", color: "#888" }}>{item.category}</p>
+    </div>
+  ))}
+</div>
 
 </>)
 }
