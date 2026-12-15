@@ -3,7 +3,9 @@ from sys import path
 from fastapi import FastAPI, Form,UploadFile,File,HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from io import BytesIO
-from PIL import Image,UnidentifiedImageError
+from PIL import Image,UnidentifiedImageError,ImageStat,ImageFilter
+from networkx import edges
+from networkx import edges
 from rembg import remove , new_session
 from fastapi.responses import Response 
 import uuid
@@ -96,32 +98,48 @@ async def getAll():
 
 
 
-@app.post("/cutout")
-async def cutout(file:UploadFile = File(...) ,name:str=Form(...),category:str=Form(...)):
-    if file.content_type not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400,detail="please upload a jpg,png or webp photo")
-      
-    contents=await file.read()
-    if len(contents)>MAX_SIZE:
-        raise HTTPException(status_code=413,detail="photo is too big , the maximum is 5 mb")
+def check_quality(photo):
+    grey = photo.convert("L")
+    grey.thumbnail((800, 800))
+    edges = grey.filter(ImageFilter.FIND_EDGES)
+    average = ImageStat.Stat(grey).mean[0]
+    variance = ImageStat.Stat(edges).var[0]
+    if average < 35:
+        return "the photo is too dark, please retake the photo"
+    if variance < 250:
+        return "the photo is too blurry, please retake the photo"
+    return None
 
+
+@app.post("/cutout")
+async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...)):
+    if file.content_type not in ALLOWED_TYPES:
+        raise HTTPException(status_code=400, detail="please upload a jpg,png or webp photo")
+    contents = await file.read()
+    if len(contents) > MAX_SIZE:
+        raise HTTPException(status_code=413, detail="photo is too big , the maximum is 5 mb")
     try:
-        photo=Image.open(BytesIO(contents))
+        photo = Image.open(BytesIO(contents))
     except UnidentifiedImageError:
-        raise HTTPException(status_code=400,detail="the file is not a readable image")
-    name=name.strip()
-    category=category.strip().lower()
-    if(category not in ["top","bottom"]):
-        raise HTTPException(status_code=400,detail="category must be either 'top' or 'bottom'")
-    if(name=="" or len(name)>50):
-        raise HTTPException(status_code=400,detail="name cannot be empty")
-    
-    result = remove(photo,session=session)
-    buffer=BytesIO()
-    result.save(buffer,format="PNG")
+        raise HTTPException(status_code=400, detail="the file is not a readable image")
+
+    problem = check_quality(photo)
+    if problem:
+        raise HTTPException(status_code=400, detail=problem)
+
+    name = name.strip()
+    category = category.strip().lower()
+    if category not in ["top", "bottom"]:
+        raise HTTPException(status_code=400, detail="category must be either 'top' or 'bottom'")
+    if name == "" or len(name) > 50:
+        raise HTTPException(status_code=400, detail="name cannot be empty")
+
+    result = remove(photo, session=session)
+    buffer = BytesIO()
+    result.save(buffer, format="PNG")
     file_id = str(uuid.uuid4())
     path = f"{file_id}.png"
-    supabase.storage.from_("cutouts").upload(path,buffer.getvalue(),{"content-type":"image/png"})
+    supabase.storage.from_("cutouts").upload(path, buffer.getvalue(), {"content-type": "image/png"})
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
     supabase.table("closet").insert({"name": name, "category": category, "image_path": path}).execute()
-    return {"url": public_url ,"name":name,"category":category}
+    return {"url": public_url, "name": name, "category": category}
