@@ -28,14 +28,16 @@ useEffect(() => {
 
 
 const loadItems = () => {
-  fetch("http://127.0.0.1:8000/getAll")
+  fetch("http://127.0.0.1:8000/getAll", {
+    headers: { Authorization: `Bearer ${session.access_token}`}
+  })
     .then((response) => response.json())
     .then((data) => setItems(data))
 }
 
 useEffect(() => {
-  loadItems()
-}, [])
+ if(session)loadItems()
+}, [session])
 
 
 const handleUpload =async()=>{
@@ -62,7 +64,8 @@ setUploading(true)
 try{
 const response = await fetch("http://127.0.0.1:8000/cutout",{
     method:"POST",
-    body:formData
+    body:formData,
+    headers:{Authorization:`Bearer ${session.access_token}`}
 });
 const data = await response.json();
 if(response.ok){
