@@ -1,4 +1,6 @@
 import { useState,useEffect } from "react"
+import Login from "./Login";
+import { supabase } from "./supabaseClient";
 
 
 const App = () =>{
@@ -9,6 +11,20 @@ const[category,setCategory]=useState("top")
 const[name,setName]=useState("")
 const[items,setItems]=useState([])
 const [uploading,setUploading]=useState(false)
+const[session,setSession]=useState(null)
+
+
+useEffect(() => {
+  supabase.auth.getSession().then(({ data }) => setSession(data.session))
+  const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+    setSession(session)
+  })
+  return () => listener.subscription.unsubscribe()
+}, [])
+
+
+
+
 
 
 const loadItems = () => {
@@ -71,11 +87,14 @@ setUploading(false)
 
 
 
-
+if(!session){
+  return<Login/>
+}
 
 return (<>
-<h1>welcome to my closet frontenddd</h1>
 
+<h1>welcome to my closet frontenddd</h1>
+<button onClick={() => supabase.auth.signOut()}>Logout</button>
 <p>Name:</p>
 <input type="text" value ={name} onChange={(e)=>setName(e.target.value)}/>
 
