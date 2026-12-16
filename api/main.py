@@ -105,7 +105,7 @@ async def uploadpic(file: UploadFile = File(...)):
 
 @app.get("/getAll")
 async def getAll(user=Depends(get_current_user)):
-    result = supabase.table("closet").select("*").execute()
+    result = supabase.table("closet").select("*").eq("user_id", user.id).execute()
 
     for item in result.data:
         item["url"] = supabase.storage.from_("cutouts").get_public_url(item["image_path"])
@@ -156,7 +156,7 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     path = f"{file_id}.png"
     supabase.storage.from_("cutouts").upload(path, buffer.getvalue(), {"content-type": "image/png"})
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
-    supabase.table("closet").insert({"name": name, "category": category, "image_path": path}).execute()
+    supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id}).execute()
     return {"url": public_url, "name": name, "category": category}
 
 
