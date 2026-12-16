@@ -1,6 +1,6 @@
 from sys import path
 
-from fastapi import FastAPI, Form,UploadFile,File,HTTPException
+from fastapi import FastAPI, Form,UploadFile,File,HTTPException,Depends,Header
 from fastapi.middleware.cors import CORSMiddleware
 from io import BytesIO
 from PIL import Image,UnidentifiedImageError,ImageStat,ImageFilter
@@ -36,7 +36,22 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+def get_current_user(authorization: str = Header(None)):
+    if authorization is None or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="please log in")
 
+    token = authorization.split(" ")[1]         # keep only the part after "Bearer "
+
+    try:
+        response = supabase.auth.get_user(token)
+        user = response.user
+    except Exception:
+        raise HTTPException(status_code=401, detail="your session expired, please log in again")
+
+    if user is None:
+        raise HTTPException(status_code=401, detail="user not found , please log in again")
+
+    return user
 
 
 
@@ -89,7 +104,7 @@ async def uploadpic(file: UploadFile = File(...)):
 
 
 @app.get("/getAll")
-async def getAll():
+async def getAll(user=Depends(get_current_user)):
     result = supabase.table("closet").select("*").execute()
 
     for item in result.data:
@@ -112,7 +127,7 @@ def check_quality(photo):
 
 
 @app.post("/cutout")
-async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...)):
+async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...),user=Depends(get_current_user)):
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="please upload a jpg,png or webp photo")
     contents = await file.read()
@@ -143,3 +158,7 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
     supabase.table("closet").insert({"name": name, "category": category, "image_path": path}).execute()
     return {"url": public_url, "name": name, "category": category}
+
+
+
+
