@@ -43,23 +43,35 @@ formData.append("category",category)
 setUploading(true)
 
 
+try{
 const response = await fetch("http://127.0.0.1:8000/cutout",{
     method:"POST",
     body:formData
 });
-
 const data = await response.json();
-
 if(response.ok){
     setAddress(data.url)
     setResult("cutout done")
     loadItems()
 }else{
-    setResult(data.detail)
+  setResult(data.detail);
+} 
 }
-
+catch(error){
+setResult("could not reach the server, please try again")
+}finally{
 setUploading(false)
-}
+}}
+
+
+
+
+
+
+
+
+
+
 
 return (<>
 <h1>welcome to my closet frontenddd</h1>
@@ -79,8 +91,7 @@ return (<>
 
 <p>{result}</p>
 
-{address.length>0  &&<img src={address}/>}
-
+{address.length>0 && <img src={address} style={{ width: "150px" }} />}
 
 
 
