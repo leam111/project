@@ -3,6 +3,9 @@ import { Routes, Route, Navigate } from "react-router-dom"
 import Login from "./Login"
 import Closet from "./Closet"
 import { supabase } from "./supabaseClient"
+import Register from "./Register"
+import { Link } from "react-router-dom"
+
 
 const App = () => {
   const [session, setSession] = useState(null)
@@ -26,7 +29,14 @@ const App = () => {
   return (
     <Routes>
      <Route path="/" element={session ? <Closet session={session} /> : <Navigate to="/login" />} />
-<Route path="/login" element={session ? <Navigate to="/" /> : <Login />} />    </Routes>
-  )
+<Route path="/login" element={session ? <Navigate to="/" /> : <Login />} />    
+<Route path="/register" element={session ? <Navigate to="/" /> : <Register />} />
+
+
+</Routes>
+ 
+
+
+)
 }
 export default App

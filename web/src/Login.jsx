@@ -1,7 +1,7 @@
 
 import { useState,useEffect } from "react"
 import{supabase} from './supabaseClient'
-
+import { Link } from "react-router-dom"
 const Login =()=>{
 const[email,setEmail]=useState("")
 const[password,setPassword]=useState("")
@@ -30,35 +30,6 @@ if(error){
 
 }
 
-const handleRegister = async () => {
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim().toLowerCase(),
-      password: password
-    })
-    if (error) {
-      setMessage(error.message)
-    } else {
-      setMessage("account created!")
-    }
-  } catch (err) {
-    setMessage("could not reach the server , pls try again")
-  }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 return(<>
 <div >
@@ -67,9 +38,7 @@ return(<>
 <button onClick={handleLogin}>Login</button>
 <p>{message}</p>
 
-<h3>dont have an account ? click here to Sign Up </h3>
-<button onClick={handleRegister}>Sign Up</button>
-
+<Link to="/register">new here? create an account</Link>
 </div>
 
 
