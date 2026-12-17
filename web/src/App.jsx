@@ -1,147 +1,32 @@
-import { useState,useEffect } from "react"
-import Login from "./Login";
-import { supabase } from "./supabaseClient";
+import { useState, useEffect } from "react"
+import { Routes, Route, Navigate } from "react-router-dom"
+import Login from "./Login"
+import Closet from "./Closet"
+import { supabase } from "./supabaseClient"
 
+const App = () => {
+  const [session, setSession] = useState(null)
+  const [loading, setLoading] = useState(true)
 
-const App = () =>{
-const [file,setFile]=useState(null);
-const[result,setResult]=useState("") ;
-const[address,setAddress]=useState("")
-const[category,setCategory]=useState("top")
-const[name,setName]=useState("")
-const[items,setItems]=useState([])
-const [uploading,setUploading]=useState(false)
-const[session,setSession]=useState(null)
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session)
+      setLoading(false)
+    })
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      setSession(session)
+    })
+    return () => listener.subscription.unsubscribe()
+  }, [])
 
+  if (loading) {
+    return <p>loading...</p>
+  }
 
-useEffect(() => {
-  supabase.auth.getSession().then(({ data }) => setSession(data.session))
-  const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-    setSession(session)
-  })
-  return () => listener.subscription.unsubscribe()
-}, [])
-
-
-
-
-
-
-const loadItems = () => {
-  fetch("http://127.0.0.1:8000/getAll", {
-    headers: { Authorization: `Bearer ${session.access_token}`}
-  })
-    .then((response) => response.json())
-    .then((data) => setItems(data))
-}
-
-useEffect(() => {
- if(session)loadItems()
-}, [session])
-
-
-const handleUpload =async()=>{
-if(!file){
-    setResult("chooose a photo first");
-    return;
-}
-if(name.trim()===""){
-    setResult("give your item a name");
-    return;
-}
-
-
-setResult("working ....")
-setAddress("")
-
-const formData = new FormData();
-formData.append("file",file );
-formData.append("name",name);
-formData.append("category",category)
-setUploading(true)
-
-
-try{
-const response = await fetch("http://127.0.0.1:8000/cutout",{
-    method:"POST",
-    body:formData,
-    headers:{Authorization:`Bearer ${session.access_token}`}
-});
-const data = await response.json();
-if(response.ok){
-    setAddress(data.url)
-    setResult("cutout done")
-    loadItems()
-}else{
-  setResult(data.detail);
-} 
-}
-catch(error){
-setResult("could not reach the server, please try again")
-}finally{
-setUploading(false)
-}}
-
-
-
-
-
-
-
-
-
-if(!session){
-  return<Login/>
-}
-
-return (<>
-
-<h1>welcome to my closet frontenddd</h1>
-<button onClick={() => supabase.auth.signOut()}>Logout</button>
-<p>Name:</p>
-<input type="text" value ={name} onChange={(e)=>setName(e.target.value)}/>
-
-<select value={category} onChange={(e)=> setCategory(e.target.value)}>
-<option value='top'>Top</option>
-<option value="bottom">Bottom</option>
-</select>
-
-<p>Photo</p>
-<input type="file" accept="image/*"  onChange={(e)=>setFile(e.target.files[0])}/>
-
-<button onClick={handleUpload} disabled={uploading}>Upload</button>
-
-<p>{result}</p>
-
-{address.length>0 && <img src={address} style={{ width: "150px" }} />}
-
-
-
-
-<div style={{
-  display: "grid",
-  gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-  gap: "16px",
-  marginTop: "24px"
-}}>
-  {items.map(item => (
-    <div key={item.id} style={{
-      background: "#fff",
-      borderRadius: "12px",
-      padding: "12px",
-      boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-      textAlign: "center"
-    }}>
-      <img
-        src={item.url}
-        style={{ width: "100%", height: "180px", objectFit: "contain" }}
-      />
-      <p style={{ margin: "8px 0 0", fontWeight: "600" }}>{item.name}</p>
-      <p style={{ margin: 0, fontSize: "13px", color: "#888" }}>{item.category}</p>
-    </div>
-  ))}
-</div>
-
-</>)
+  return (
+    <Routes>
+     <Route path="/" element={session ? <Closet session={session} /> : <Navigate to="/login" />} />
+<Route path="/login" element={session ? <Navigate to="/" /> : <Login />} />    </Routes>
+  )
 }
 export default App

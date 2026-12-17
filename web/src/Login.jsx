@@ -30,6 +30,32 @@ if(error){
 
 }
 
+const handleRegister = async () => {
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim().toLowerCase(),
+      password: password
+    })
+    if (error) {
+      setMessage(error.message)
+    } else {
+      setMessage("account created!")
+    }
+  } catch (err) {
+    setMessage("could not reach the server , pls try again")
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -40,6 +66,10 @@ return(<>
 <input type="password" placeholder="enter your password" onChange={(e)=>{setPassword(e.target.value)}} value={password}/>
 <button onClick={handleLogin}>Login</button>
 <p>{message}</p>
+
+<h3>dont have an account ? click here to Sign Up </h3>
+<button onClick={handleRegister}>Sign Up</button>
+
 </div>
 
 
