@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { supabase } from "./supabaseClient"
 import { Link } from "react-router-dom"
+import { API_URL } from "./api"
 
 const Closet = ({ session }) => {
   const [file, setFile] = useState(null)
@@ -12,11 +13,11 @@ const Closet = ({ session }) => {
   const [uploading, setUploading] = useState(false)
 
   const loadItems = () => {
-    fetch("http://127.0.0.1:8000/getAll", {
+    fetch(`${API_URL}/getAll`, {
       headers: { Authorization: `Bearer ${session.access_token}` }
     })
       .then((response) => response.json())
-      .then((data) => setItems(data))
+      .then((data) => setItems(data)).catch((err)=>console.log(err))
   }
 
   useEffect(() => {
@@ -43,8 +44,8 @@ const Closet = ({ session }) => {
     setUploading(true)
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/cutout", {
-        method: "POST",
+const response = await fetch(`${API_URL}/cutout`, {
+          method: "POST",
         body: formData,
         headers: { Authorization: `Bearer ${session.access_token}` }
       })

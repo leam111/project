@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Shuffle.css"
+import { API_URL } from "./api"
 
 const Shuffle = ({ session }) => {
   const [items, setItems] = useState([])
@@ -8,9 +9,10 @@ const Shuffle = ({ session }) => {
   const [bottomIndex, setBottomIndex] = useState(0)
   const [topLocked, setTopLocked] = useState(false)
   const [bottomLocked, setBottomLocked] = useState(false)
-  const [message,setMessage]=useState("")
+  const [message, setMessage] = useState("")
   const [saving, setSaving] = useState(false)
-const [saved, setSaved] = useState(false)
+  const [saved, setSaved] = useState(false)
+
   const tops = items.filter(item => item.category === "top")
   const bottoms = items.filter(item => item.category === "bottom")
 
@@ -23,11 +25,10 @@ const [saved, setSaved] = useState(false)
   const nextBottom = () => setBottomIndex((bottomIndex + 1) % bottoms.length)
   const prevBottom = () => setBottomIndex((bottomIndex - 1 + bottoms.length) % bottoms.length)
 
-
   const saveLook = async () => {
     setSaving(true)
     try {
-      const response = await fetch("http://127.0.0.1:8000/outfits", {
+      const response = await fetch(`${API_URL}/outfits`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -55,14 +56,13 @@ const [saved, setSaved] = useState(false)
     }
   }
 
-
   useEffect(() => {
     setMessage("")
     setSaved(false)
   }, [topIndex, bottomIndex])
 
   const loadItems = () => {
-    fetch("http://127.0.0.1:8000/getAll", {
+    fetch(`${API_URL}/getAll`, {
       headers: { Authorization: `Bearer ${session.access_token}` }
     })
       .then((response) => response.json())
@@ -81,7 +81,7 @@ const [saved, setSaved] = useState(false)
 
   return (
     <div className="shuffle-page">
-           <header className="shuffle-header">
+      <header className="shuffle-header">
         <Link to="/" className="back-link">← my closet</Link>
         <Link to="/looks" className="back-link">my looks ♡</Link>
         <h1 className="shuffle-title">Shuffle ✦</h1>
@@ -126,13 +126,13 @@ const [saved, setSaved] = useState(false)
         </div>
       </div>
 
-          <div className="actions">
+      <div className="actions">
         {tops.length > 0 && bottoms.length > 0 && (
           <button className="surprise-btn" onClick={surprise} disabled={topLocked && bottomLocked}>
             Surprise me ✦
           </button>
         )}
-             {currentTop && currentBottom && (
+        {currentTop && currentBottom && (
           <button className="save-btn" onClick={saveLook} disabled={saving || saved}>
             {saved ? "Saved ♡" : "Save this look ♡"}
           </button>
@@ -140,13 +140,8 @@ const [saved, setSaved] = useState(false)
         {message && <p className="save-message">{message}</p>}
         <p className="hint">tap "keep this" on a piece to hold it while you shuffle</p>
       </div>
-
-
-
-
-
-
     </div>
   )
 }
+
 export default Shuffle

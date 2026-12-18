@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Looks.css"
+import { API_URL } from "./api"
 
 const Looks = ({ session }) => {
   const [looks, setLooks] = useState([])
@@ -9,8 +10,8 @@ const Looks = ({ session }) => {
 
   const loadLooks = async () => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/outfits", {
-        headers: {
+const response = await fetch(`${API_URL}/outfits`, {
+          headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
       })
@@ -30,8 +31,8 @@ const Looks = ({ session }) => {
     const id = lookToDelete.id
     setLookToDelete(null)
     try {
-      const response = await fetch(`http://127.0.0.1:8000/outfits/${id}`, {
-        method: "DELETE",
+const response = await fetch(`${API_URL}/outfits/${id}`, {
+          method: "DELETE",
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
