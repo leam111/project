@@ -4,6 +4,7 @@ from io import BytesIO
 from PIL import Image,UnidentifiedImageError,ImageStat,ImageFilter
 from rembg import remove , new_session
 import uuid
+from pydantic import BaseModel
 
 session = new_session("silueta")
 
@@ -30,6 +31,14 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+
+class OutfitIn(BaseModel):
+    top_id:int
+    bottom_id:int
+
+
+
+
 
 def get_current_user(authorization: str = Header(None)):
     if authorization is None or not authorization.startswith("Bearer "):
@@ -138,6 +147,76 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id}).execute()
     return {"url": public_url, "name": name, "category": category}
 
+@app.post("/outfits")
+async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
+    top_result = (
+        supabase.table("closet")
+        .select("*")
+        .eq("id", outfit.top_id)
+        .eq("user_id", user.id)
+        .execute()
+    )
+    if len(top_result.data) == 0:
+        raise HTTPException(status_code=404, detail="top not found")
+    top = top_result.data[0]
+    if top["category"] != "top":
+        raise HTTPException(status_code=400, detail="top_id must point to a top")
+
+    bottom_result = (
+        supabase.table("closet")
+        .select("*")
+        .eq("id", outfit.bottom_id)
+        .eq("user_id", user.id)
+        .execute()
+    )
+    if len(bottom_result.data) == 0:
+        raise HTTPException(status_code=404, detail="bottom not found")
+    bottom = bottom_result.data[0]
+    if bottom["category"] != "bottom":
+        raise HTTPException(status_code=400, detail="bottom_id must point to a bottom")
+
+    existing = (
+        supabase.table("outfits")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("top_id", outfit.top_id)
+        .eq("bottom_id", outfit.bottom_id)
+        .execute()
+    )
+    if len(existing.data) > 0:
+        raise HTTPException(status_code=409, detail="you already saved this look")
+
+    saved = (
+        supabase.table("outfits")
+        .insert({
+            "user_id": user.id,
+            "top_id": outfit.top_id,
+            "bottom_id": outfit.bottom_id,
+        })
+        .execute()
+    )
+    return saved.data[0]
 
 
+@app.get("/outfits")
+async def get_outfits(user=Depends(get_current_user)):
+    outfit_result=(
+        supabase.table("outfits").select("*").eq("user_id",user.id).order("created_at",desc=True).execute()
+    )
+    closet_result=(
+        supabase.table("closet").select("*").eq("user_id",user.id).execute()
+    )
+    items_by_id={}
+    for item in closet_result.data:
+        item["url"]=supabase.storage.from_("cutouts").get_public_url(item["image_path"])
+        items_by_id[item["id"]]=item
 
+
+    looks=[] 
+    for outfit in outfit_result.data:
+        looks.append({
+            "id":outfit["id"],
+            "top":items_by_id[outfit["top_id"]],
+            "bottom":items_by_id[outfit["bottom_id"]]
+        })
+    return looks

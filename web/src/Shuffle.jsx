@@ -8,7 +8,7 @@ const Shuffle = ({ session }) => {
   const [bottomIndex, setBottomIndex] = useState(0)
   const [topLocked, setTopLocked] = useState(false)
   const [bottomLocked, setBottomLocked] = useState(false)
-
+  const [message,setMessage]=useState("")
   const tops = items.filter(item => item.category === "top")
   const bottoms = items.filter(item => item.category === "bottom")
 
@@ -20,6 +20,38 @@ const Shuffle = ({ session }) => {
 
   const nextBottom = () => setBottomIndex((bottomIndex + 1) % bottoms.length)
   const prevBottom = () => setBottomIndex((bottomIndex - 1 + bottoms.length) % bottoms.length)
+
+
+  const saveLook = async()=>{
+try{
+const response = await fetch("http://127.0.0.1:8000/outfits",{
+    method:"POST",
+    headers:{
+        "Content-type":"application/json",
+        Authorization:`Bearer ${session.access_token}`,
+    },
+    body:JSON.stringify({
+        top_id:currentTop.id,
+        bottom_id:currentBottom.id,
+    })
+})
+const data =  await response.json()
+if(!response.ok){
+    setMessage(data.detail)
+return
+}
+
+setMessage("saved ♡ ")
+}catch(error){
+setMessage("somethinf went wrong , please try again !")
+}
+
+  }
+
+
+useEffect(() => {
+  setMessage("")
+}, [topIndex, bottomIndex])
 
   const loadItems = () => {
     fetch("http://127.0.0.1:8000/getAll", {
@@ -92,7 +124,18 @@ const Shuffle = ({ session }) => {
           </button>
         )}
         <p className="hint">tap "keep this" on a piece to hold it while you shuffle</p>
+      {currentTop && currentBottom && (
+  <button onClick={saveLook}>Save this look ♡</button>
+)}
+{message && <p>{message}</p>}
+<Link to="/looks">my looks</Link>
       </div>
+
+
+
+
+
+
     </div>
   )
 }
