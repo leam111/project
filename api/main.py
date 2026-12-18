@@ -1,13 +1,8 @@
-from sys import path
-
 from fastapi import FastAPI, Form,UploadFile,File,HTTPException,Depends,Header
 from fastapi.middleware.cors import CORSMiddleware
 from io import BytesIO
 from PIL import Image,UnidentifiedImageError,ImageStat,ImageFilter
-from networkx import edges
-from networkx import edges
 from rembg import remove , new_session
-from fastapi.responses import Response 
 import uuid
 
 session = new_session("silueta")
@@ -59,22 +54,6 @@ def get_current_user(authorization: str = Header(None)):
 @app.get("/")
 def hello():
     return {"message":"hello closet! "}
-
-
-
-@app.get("/lea")
-def leawriting():
-    return {"message":"you just wrote your own api in PYTHON"}
-
-@app.get("/claude")
-def claude():
-    return {"message":"claude you just did this!!"}
-
-
-@app.get("/testing")
-def testing():
-    result = supabase.table("test").select("*").execute()
-    return result.data
 
 
 
