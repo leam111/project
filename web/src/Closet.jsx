@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import { supabase } from "./supabaseClient"
+import { Link } from "react-router-dom"
 
 const Closet = ({ session }) => {
   const [file, setFile] = useState(null)
@@ -65,6 +66,9 @@ const Closet = ({ session }) => {
   return (<>
     <h1>welcome to my closet frontenddd</h1>
     <button onClick={() => supabase.auth.signOut()}>Logout</button>
+    <Link to ="/shuffle">shuffle my outfits</Link>
+   
+   
     <p>Name:</p>
     <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
 

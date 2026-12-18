@@ -5,7 +5,7 @@ import Closet from "./Closet"
 import { supabase } from "./supabaseClient"
 import Register from "./Register"
 import { Link } from "react-router-dom"
-
+import Shuffle from "./Shuffle"
 
 const App = () => {
   const [session, setSession] = useState(null)
@@ -31,7 +31,7 @@ const App = () => {
      <Route path="/" element={session ? <Closet session={session} /> : <Navigate to="/login" />} />
 <Route path="/login" element={session ? <Navigate to="/" /> : <Login />} />    
 <Route path="/register" element={session ? <Navigate to="/" /> : <Register />} />
-
+<Route path="/shuffle" element={session ? <Shuffle session={session} /> : <Navigate to="/login" />} />
 
 </Routes>
  
