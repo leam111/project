@@ -31,6 +31,12 @@ const Shuffle = ({ session }) => {
     if (session) loadItems()
   }, [session])
 
+const surprise=()=>{
+    setTopIndex(Math.floor(Math.random()* tops.length))
+    setBottomIndex(Math.floor(Math.random()* bottoms.length))
+}
+
+
   return (<>
     <p>{tops.length} tops and {bottoms.length} bottoms</p>
     <Link to="/">back to my closet</Link>
@@ -57,6 +63,11 @@ const Shuffle = ({ session }) => {
         </div>
       )}
       {bottoms.length === 0 && <p>add a bottom to your closet first</p>}
+    
+    
+    {tops.length > 0 && bottoms.length > 0 && (
+  <button onClick={surprise}>Surprise me ✦</button>
+)}
     </div>
   </>)
 }
