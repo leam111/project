@@ -220,3 +220,17 @@ async def get_outfits(user=Depends(get_current_user)):
             "bottom":items_by_id[outfit["bottom_id"]]
         })
     return looks
+
+
+
+
+@app.delete("/outfits/{outfit_id}")
+async def delete_outfit(outfit_id:int,user=Depends(get_current_user)):
+    result =(
+        supabase.table("outfits").delete().eq("id",outfit_id).eq("user_id",user.id).execute()
+
+    )
+
+    if len(result.data)==0:
+        raise HTTPException (status_code=404 ,detail="look not found")
+    return{"deleted":outfit_id}
