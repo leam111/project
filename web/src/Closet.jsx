@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { supabase } from "./supabaseClient"
 import { Link } from "react-router-dom"
 import { API_URL } from "./api"
+import ConfirmModal from "./ConfirmModal"
 
 const Closet = ({ session }) => {
   const [file, setFile] = useState(null)
@@ -11,13 +12,15 @@ const Closet = ({ session }) => {
   const [name, setName] = useState("")
   const [items, setItems] = useState([])
   const [uploading, setUploading] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState(null)
 
   const loadItems = () => {
     fetch(`${API_URL}/getAll`, {
       headers: { Authorization: `Bearer ${session.access_token}` }
     })
       .then((response) => response.json())
-      .then((data) => setItems(data)).catch((err)=>console.log(err))
+      .then((data) => setItems(data))
+      .catch((err) => console.log(err))
   }
 
   useEffect(() => {
@@ -44,8 +47,8 @@ const Closet = ({ session }) => {
     setUploading(true)
 
     try {
-const response = await fetch(`${API_URL}/cutout`, {
-          method: "POST",
+      const response = await fetch(`${API_URL}/cutout`, {
+        method: "POST",
         body: formData,
         headers: { Authorization: `Bearer ${session.access_token}` }
       })
@@ -64,12 +67,30 @@ const response = await fetch(`${API_URL}/cutout`, {
     }
   }
 
+  const confirmDelete = async () => {
+    const id = itemToDelete.id
+    setItemToDelete(null)
+    try {
+      const response = await fetch(`${API_URL}/closet/${id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${session.access_token}` }
+      })
+      if (!response.ok) {
+        setResult("could not remove this item, please try again")
+        return
+      }
+      setItems(items.filter((item) => item.id !== id))
+      setResult("item removed")
+    } catch (error) {
+      setResult("could not reach the server, please try again")
+    }
+  }
+
   return (<>
     <h1>welcome to my closet frontenddd</h1>
     <button onClick={() => supabase.auth.signOut()}>Logout</button>
-    <Link to ="/shuffle">shuffle my outfits</Link>
-   
-   
+    <Link to="/shuffle">shuffle my outfits</Link>
+
     <p>Name:</p>
     <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
 
@@ -85,7 +106,7 @@ const response = await fetch(`${API_URL}/cutout`, {
 
     <p>{result}</p>
 
-    {address.length > 0 && <img src={address} style={{ width: "150px" }} />}
+    {address.length > 0 && <img src={address} alt="your new cutout" style={{ width: "150px" }} />}
 
     <div style={{
       display: "grid",
@@ -103,13 +124,37 @@ const response = await fetch(`${API_URL}/cutout`, {
         }}>
           <img
             src={item.url}
+            alt={item.name}
             style={{ width: "100%", height: "180px", objectFit: "contain" }}
           />
           <p style={{ margin: "8px 0 0", fontWeight: "600" }}>{item.name}</p>
           <p style={{ margin: 0, fontSize: "13px", color: "#888" }}>{item.category}</p>
+          <button
+            onClick={() => setItemToDelete(item)}
+            style={{ marginTop: "8px", cursor: "pointer" }}
+          >
+            delete
+          </button>
         </div>
       ))}
     </div>
+
+    {itemToDelete && (
+      <ConfirmModal
+        title="Remove this item?"
+        text={`${itemToDelete.name} will leave your closet. Any saved looks that use it will be removed too.`}
+        confirmLabel="yes, remove"
+        cancelLabel="keep it ♡"
+        onConfirm={confirmDelete}
+        onCancel={() => setItemToDelete(null)}
+      >
+        <img
+          src={itemToDelete.url}
+          alt={itemToDelete.name}
+          style={{ width: "100px", height: "100px", objectFit: "contain" }}
+        />
+      </ConfirmModal>
+    )}
   </>)
 }
 export default Closet

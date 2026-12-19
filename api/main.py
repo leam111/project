@@ -234,3 +234,23 @@ async def delete_outfit(outfit_id:int,user=Depends(get_current_user)):
     if len(result.data)==0:
         raise HTTPException (status_code=404 ,detail="look not found")
     return{"deleted":outfit_id}
+
+
+
+
+
+@app.delete("/closet/{item_id}")
+async def delete_item(item_id:int,user=Depends(get_current_user)):
+    result=(
+        supabase.table("closet").delete().eq("id",item_id).eq("user_id",user.id).execute()
+    )
+    if len(result.data)==0:
+        raise HTTPException(status_code=404,detail="item not found!")
+
+    image_path=result.data[0]["image_path"]
+    try:
+        supabase.storage.from_("cutouts").remove([image_path])
+    except Exception:
+        print(f"could not delete the file {image_path} from the bucket")
+
+    return{"deleted":item_id}    

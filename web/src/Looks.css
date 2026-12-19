@@ -72,27 +72,6 @@
   margin-top: 60px;
   text-align: center;
 }
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: rgba(59, 42, 32, 0.55);
-  z-index: 10;
-}
-
-.modal {
-  width: 100%;
-  max-width: 340px;
-  padding: 24px;
-  background: #fff;
-  border: 3px solid var(--espresso);
-  border-radius: 24px;
-  box-shadow: 6px 6px 0 var(--espresso);
-  text-align: center;
-}
 
 .modal-pieces {
   display: flex;
@@ -104,44 +83,4 @@
   width: 90px;
   height: 90px;
   object-fit: contain;
-}
-
-.modal-title {
-  margin: 12px 0 6px;
-  font-family: "Fredoka", sans-serif;
-}
-
-.modal-text {
-  margin: 0 0 18px;
-  font-size: 0.9rem;
-}
-
-.modal-actions {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-}
-
-.modal-keep,
-.modal-delete {
-  padding: 8px 18px;
-  border: 2px solid var(--espresso);
-  border-radius: 999px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.modal-keep {
-  background: var(--pink);
-  color: #fff;
-}
-
-.modal-delete {
-  background: none;
-  color: var(--espresso);
-}
-
-.modal-delete:hover {
-  background: var(--espresso);
-  color: #fff;
 }

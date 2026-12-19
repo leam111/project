@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Looks.css"
 import { API_URL } from "./api"
+import ConfirmModal from "./ConfirmModal"
 
 const Looks = ({ session }) => {
   const [looks, setLooks] = useState([])
@@ -10,8 +11,8 @@ const Looks = ({ session }) => {
 
   const loadLooks = async () => {
     try {
-const response = await fetch(`${API_URL}/outfits`, {
-          headers: {
+      const response = await fetch(`${API_URL}/outfits`, {
+        headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
       })
@@ -31,8 +32,8 @@ const response = await fetch(`${API_URL}/outfits`, {
     const id = lookToDelete.id
     setLookToDelete(null)
     try {
-const response = await fetch(`${API_URL}/outfits/${id}`, {
-          method: "DELETE",
+      const response = await fetch(`${API_URL}/outfits/${id}`, {
+        method: "DELETE",
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
@@ -75,27 +76,19 @@ const response = await fetch(`${API_URL}/outfits/${id}`, {
       </div>
 
       {lookToDelete && (
-        <div className="modal-backdrop" onClick={() => setLookToDelete(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-pieces">
-              <img src={lookToDelete.top.url} alt={lookToDelete.top.name} />
-              <img src={lookToDelete.bottom.url} alt={lookToDelete.bottom.name} />
-            </div>
-            <h2 className="modal-title">Remove this look?</h2>
-            <p className="modal-text">
-              {lookToDelete.top.name} + {lookToDelete.bottom.name} will leave your
-              saved looks. Your clothes stay safe in your closet.
-            </p>
-            <div className="modal-actions">
-              <button className="modal-keep" onClick={() => setLookToDelete(null)}>
-                keep it ♡
-              </button>
-              <button className="modal-delete" onClick={confirmDelete}>
-                yes, remove
-              </button>
-            </div>
+        <ConfirmModal
+          title="Remove this look?"
+          text={`${lookToDelete.top.name} + ${lookToDelete.bottom.name} will leave your saved looks. Your clothes stay safe in your closet.`}
+          confirmLabel="yes, remove"
+          cancelLabel="keep it ♡"
+          onConfirm={confirmDelete}
+          onCancel={() => setLookToDelete(null)}
+        >
+          <div className="modal-pieces">
+            <img src={lookToDelete.top.url} alt={lookToDelete.top.name} />
+            <img src={lookToDelete.bottom.url} alt={lookToDelete.bottom.name} />
           </div>
-        </div>
+        </ConfirmModal>
       )}
     </div>
   )
