@@ -2,6 +2,25 @@ import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Shuffle.css"
 import { API_URL } from "./api"
+import Carousel from "./Carousel"
+
+const Chevron = ({ direction }) => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d={direction === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+  </svg>
+)
+
+
 
 const Shuffle = ({ session }) => {
   const [items, setItems] = useState([])
@@ -88,40 +107,48 @@ const Shuffle = ({ session }) => {
         <p className="count-badge">{tops.length} tops and {bottoms.length} bottoms</p>
       </header>
 
-      <div className="stage">
+           <div className="stage">
         <div className={topLocked ? "piece locked" : "piece"}>
           <span className="piece-label">TOP</span>
-          <div className="sticker-box">
-            {currentTop && <img className="sticker" src={currentTop.url} alt={currentTop.name} />}
+          <div className="carousel-wrap">
+            {tops.length > 0 && (
+              <button className="arrow-btn" onClick={prevTop} disabled={topLocked} aria-label="previous top">
+                <Chevron direction="left" />
+              </button>
+            )}
+            <Carousel items={tops} index={topIndex} />
+            {tops.length > 0 && (
+              <button className="arrow-btn" onClick={nextTop} disabled={topLocked} aria-label="next top">
+                <Chevron direction="right" />
+              </button>
+            )}
           </div>
           {currentTop && <p className="piece-name">{currentTop.name}</p>}
           <button className="lock-btn" onClick={() => setTopLocked(!topLocked)}>
             {topLocked ? "🔒 kept" : "🔓 keep this"}
           </button>
-          {tops.length > 0 && (
-            <div className="controls">
-              <button className="arrow-btn" onClick={prevTop} disabled={topLocked}>◀</button>
-              <button className="arrow-btn" onClick={nextTop} disabled={topLocked}>▶</button>
-            </div>
-          )}
           {tops.length === 0 && <p className="empty-msg">add a top to your closet first</p>}
         </div>
 
         <div className={bottomLocked ? "piece locked" : "piece"}>
           <span className="piece-label">BOTTOM</span>
-          <div className="sticker-box">
-            {currentBottom && <img className="sticker" src={currentBottom.url} alt={currentBottom.name} />}
+          <div className="carousel-wrap">
+            {bottoms.length > 0 && (
+              <button className="arrow-btn" onClick={prevBottom} disabled={bottomLocked} aria-label="previous bottom">
+                <Chevron direction="left" />
+              </button>
+            )}
+            <Carousel items={bottoms} index={bottomIndex} />
+            {bottoms.length > 0 && (
+              <button className="arrow-btn" onClick={nextBottom} disabled={bottomLocked} aria-label="next bottom">
+                <Chevron direction="right" />
+              </button>
+            )}
           </div>
           {currentBottom && <p className="piece-name">{currentBottom.name}</p>}
           <button className="lock-btn" onClick={() => setBottomLocked(!bottomLocked)}>
             {bottomLocked ? "🔒 kept" : "🔓 keep this"}
           </button>
-          {bottoms.length > 0 && (
-            <div className="controls">
-              <button className="arrow-btn" onClick={prevBottom} disabled={bottomLocked}>◀</button>
-              <button className="arrow-btn" onClick={nextBottom} disabled={bottomLocked}>▶</button>
-            </div>
-          )}
           {bottoms.length === 0 && <p className="empty-msg">add a bottom to your closet first</p>}
         </div>
       </div>

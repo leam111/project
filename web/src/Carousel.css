@@ -1,0 +1,84 @@
+.carousel {
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  height: 210px;
+  overflow: hidden;
+}
+
+.carousel-item {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 150px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.45s ease, opacity 0.45s ease;
+}
+
+.carousel-item .sticker {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-item {
+    transition: none;
+  }
+}
+.carousel-wrap {
+  position: relative;
+  width: 320px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.carousel-wrap .arrow-btn {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--espresso);
+  background: #fff;
+  border: none;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(59, 42, 32, 0.12), 0 6px 16px rgba(59, 42, 32, 0.14);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.carousel-wrap .arrow-btn:hover {
+  color: #fff;
+  background: var(--pink);
+  transform: scale(1.08);
+  box-shadow: 0 2px 4px rgba(255, 45, 149, 0.25), 0 10px 22px rgba(255, 45, 149, 0.35);
+}
+
+.carousel-wrap .arrow-btn:active {
+  transform: scale(0.94);
+}
+
+.carousel-wrap .arrow-btn:disabled,
+.carousel-wrap .arrow-btn:disabled:hover {
+  color: var(--espresso);
+  background: #fff;
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.arrow-left {
+  left: 4px;
+}
+
+.arrow-right {
+  right: 4px;
+}

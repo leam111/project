@@ -71,7 +71,8 @@
 
 .piece {
   position: relative;
-  width: 280px;
+  width: min(94vw, 400px);
+  box-sizing: border-box;
   padding: 28px 18px 20px;
   background: var(--cream);
   border: 4px solid var(--espresso);
@@ -91,13 +92,6 @@
   background: var(--blue);
   border: 3px solid var(--espresso);
   border-radius: 999px;
-}
-
-.sticker-box {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 260px;
 }
 
 .sticker {
@@ -120,10 +114,42 @@
   font-weight: 600;
 }
 
-.controls {
+.carousel-wrap {
   display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.carousel-wrap .carousel {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.carousel-wrap .arrow-btn {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 16px;
+  font-size: 0.8rem;
+  color: var(--espresso);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(59, 42, 32, 0.35);
+  box-shadow: 0 2px 6px rgba(59, 42, 32, 0.15);
+}
+
+.carousel-wrap .arrow-btn:hover {
+  background: #fff;
+  border-color: var(--espresso);
+}
+
+.carousel-wrap .arrow-btn:active {
+  transform: scale(0.92);
+  box-shadow: 0 1px 3px rgba(59, 42, 32, 0.2);
 }
 
 .arrow-btn {
@@ -194,11 +220,11 @@
 }
 
 .lock-btn:hover { background: var(--butter); }
+
 .piece.locked {
   background: var(--lavender);
   border-style: dashed;
 }
-
 
 .save-btn {
   padding: 12px 28px;
@@ -228,6 +254,7 @@
   font-weight: 700;
   color: var(--pink-dark);
 }
+
 .save-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -236,7 +263,6 @@
   box-shadow: none;
   transform: none;
 }
-
 
 .arrow-btn:disabled,
 .surprise-btn:disabled {
