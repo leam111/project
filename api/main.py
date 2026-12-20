@@ -1,13 +1,14 @@
 from fastapi import FastAPI, Form,UploadFile,File,HTTPException,Depends,Header
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from io import BytesIO
 from PIL import Image,UnidentifiedImageError,ImageStat,ImageFilter
 from rembg import remove , new_session
 import uuid
+import re
+import colorsys
 from pydantic import BaseModel
 from typing import Optional
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-import re
 
 session = new_session("silueta")
 
@@ -21,9 +22,6 @@ supabase=create_client(
     os.getenv("SUPABASE_URL"),
     os.getenv("SUPABASE_SECRET_KEY"),
     )
-
-
-
 
 
 app = FastAPI()
@@ -42,49 +40,47 @@ class OutfitIn(BaseModel):
     occasion:Optional[str]=None
 
 
-
 class OutfitUpdate(BaseModel):
     name:Optional[str]=None
     occasion:Optional[str]=None
 
 
-OCCASIONS=["casual","work","party","date night","travel","formal","business casual"]
-COLOR_HEX = {
-    "black": "#222222",
-    "white": "#ffffff",
-    "grey": "#9e9e9e",
-    "beige": "#d9c3a0",
-    "cream": "#fff5dc",
-    "brown": "#7b4f2c",
-    "burgundy": "#800020",
-    "red": "#d32f2f",
-    "coral": "#ff7f6e",
-    "pink": "#f48fb1",
-    "orange": "#fb8c00",
-    "mustard": "#d4a017",
-    "yellow": "#fdd835",
-    "olive": "#708238",
-    "green": "#43a047",
-    "teal": "#167c7c",
-    "turquoise": "#26c6c6",
-    "blue": "#1e88e5",
-    "navy": "#1f2a5c",
-    "lavender": "#b79ee6",
-    "purple": "#8e24aa",
-}
+class ItemUpdate(BaseModel):
+    name: str
+    color: Optional[str] = None
+    color_hex: Optional[str] = None
 
-COLORS = list(COLOR_HEX.keys()) + ["multicolor"]
+
+OCCASIONS=["casual","work","party","date night","travel","formal","business casual"]
+
+COLORS = ["black", "white", "grey", "beige", "brown", "red", "pink", "orange", "yellow", "green", "teal", "blue", "purple", "multicolor"]
+
+
+def clean_name_and_occasion(name,occasion):
+    if name is not None:
+        name = name.strip()
+        if name =="":
+            name=None
+        elif len(name)>50:
+            raise HTTPException(status_code=400,detail="name must be 50 character or less")
+
+    if occasion=="":
+        occasion=None
+
+    if occasion is not None and occasion not in OCCASIONS:
+        raise HTTPException(status_code=400,detail="unknown occasion")   
+    return name,occasion 
+
 
 def clean_color(color):
     if color is None:
         return None
-    color=color.strip().lower()
+    color = color.strip().lower()
     if color == "":
         return None
     if color not in COLORS:
-        raise HTTPException (status_code=400,detail="unknown color")
+        raise HTTPException(status_code=400, detail="unknown color")
     return color
-
 
 
 HEX_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
@@ -105,52 +101,45 @@ def hex_to_rgb(color_hex):
     return tuple(int(color_hex[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def nearest_color_name(color_hex):
-    r, g, b = hex_to_rgb(color_hex)
-    best_name = None
-    best_distance = None
-    for name, reference in COLOR_HEX.items():
-        rr, rg, rb = hex_to_rgb(reference)
-        distance = (r - rr) ** 2 + (g - rg) ** 2 + (b - rb) ** 2
-        if best_distance is None or distance < best_distance:
-            best_name = name
-            best_distance = distance
-    return best_name
+def color_family(color_hex):
+    r, g, b = (value / 255 for value in hex_to_rgb(color_hex))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    hue = h * 360
+
+    if l < 0.12:
+        return "black"
+    if l > 0.93:
+        return "white"
+    if s < 0.12:
+        return "grey"
+
+    if hue < 15 or hue >= 340:
+        return "pink" if l > 0.75 else "red"
+    if hue < 45:
+        if l < 0.4:
+            return "brown"
+        if s < 0.45 and l > 0.55:
+            return "beige"
+        return "orange"
+    if hue < 70:
+        return "yellow"
+    if hue < 165:
+        return "green"
+    if hue < 188:
+        return "teal"
+    if hue < 255:
+        return "blue"
+    if hue < 300:
+        return "purple"
+    return "pink"
 
 
 def resolve_color(color, color_hex):
     color_hex = clean_color_hex(color_hex)
     color = clean_color(color)
     if color_hex is not None and color != "multicolor":
-        color = nearest_color_name(color_hex)
+        color = color_family(color_hex)
     return color, color_hex
-
-
-class ItemUpdate(BaseModel):
-    name:str
-    color:Optional[str]=None
-    color_hex:Optional[str]=None
-
-
-
-def clean_name_and_occasion(name,occasion):
-    if name is not None:
-        name = name.strip()
-        if name =="":
-            name=None
-        elif len(name)>50:
-            raise HTTPException(status_code=400,detail="name must be 50 character or less")
-
-    if occasion=="":
-        occasion=None
-
-    if occasion is not None and occasion not in OCCASIONS:
-        raise HTTPException(status_code=400,detail="unknown occasion")   
-    return name,occasion 
-
-
-
-
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -174,17 +163,13 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_
     return user
 
 
-
-
 @app.get("/")
 def hello():
     return {"message":"hello closet! "}
 
 
-
 ALLOWED_TYPES=["image/jpeg","image/png","image/webp"]
 MAX_SIZE=5*1024*1024 #5 mb in bytes
-
 
 
 @app.post("/uploadpic")
@@ -204,13 +189,6 @@ async def uploadpic(file: UploadFile = File(...)):
     }
 
 
-
-
-
-
-
-
-
 @app.get("/getAll")
 async def getAll(user=Depends(get_current_user)):
     result = (
@@ -223,7 +201,6 @@ async def getAll(user=Depends(get_current_user)):
     for item in result.data:
         item["url"] = supabase.storage.from_("cutouts").get_public_url(item["image_path"])
     return result.data
-
 
 
 def check_quality(photo):
@@ -240,7 +217,7 @@ def check_quality(photo):
 
 
 @app.post("/cutout")
-async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...), color: str = Form(""), color_hex: str = Form(""), user=Depends(get_current_user)):  
+async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...), color: str = Form(""), color_hex: str = Form(""), user=Depends(get_current_user)):
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="please upload a jpg,png or webp photo")
     contents = await file.read()
@@ -261,8 +238,8 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
         raise HTTPException(status_code=400, detail="category must be either 'top' or 'bottom'")
     if name == "" or len(name) > 50:
         raise HTTPException(status_code=400, detail="name cannot be empty")
-
     color, color_hex = resolve_color(color, color_hex)
+
     result = remove(photo, session=session)
     buffer = BytesIO()
     result.save(buffer, format="PNG")
@@ -272,6 +249,7 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
     supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id, "color": color, "color_hex": color_hex}).execute()
     return {"url": public_url, "name": name, "category": category, "color": color, "color_hex": color_hex}
+
 
 @app.post("/outfits")
 async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
@@ -361,20 +339,15 @@ async def get_outfits(user=Depends(get_current_user)):
     return looks
 
 
-
 @app.delete("/outfits/{outfit_id}")
 async def delete_outfit(outfit_id:int,user=Depends(get_current_user)):
     result =(
         supabase.table("outfits").delete().eq("id",outfit_id).eq("user_id",user.id).execute()
-
     )
 
     if len(result.data)==0:
         raise HTTPException (status_code=404 ,detail="look not found")
     return{"deleted":outfit_id}
-
-
-
 
 
 @app.delete("/closet/{item_id}")
@@ -393,6 +366,7 @@ async def delete_item(item_id:int,user=Depends(get_current_user)):
 
     return{"deleted":item_id}    
 
+
 @app.patch("/closet/{item_id}")
 async def update_item(item_id: int, update: ItemUpdate, user=Depends(get_current_user)):
     name = update.name.strip()
@@ -410,6 +384,7 @@ async def update_item(item_id: int, update: ItemUpdate, user=Depends(get_current
     if len(result.data) == 0:
         raise HTTPException(status_code=404, detail="item not found")
     return result.data[0]
+
 
 @app.patch("/outfits/{outfit_id}")
 async def update_outfit(outfit_id: int, update: OutfitUpdate, user=Depends(get_current_user)):

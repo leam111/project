@@ -3,29 +3,17 @@ import { supabase } from "./supabaseClient"
 import { Link } from "react-router-dom"
 import { API_URL } from "./api"
 import ConfirmModal from "./ConfirmModal"
-import { COLORS, COLOR_HEX } from "./colors"
-
-const Swatch = ({ color }) => (
-  <span
-    style={{
-      display: "inline-block",
-      width: "12px",
-      height: "12px",
-      borderRadius: "50%",
-      background: COLOR_HEX[color],
-      border: "1px solid #999",
-      marginRight: "6px",
-      verticalAlign: "middle"
-    }}
-  />
-)
+import Swatch from "./Swatch"
+import ColorPicker from "./ColorPicker"
+import { COLORS } from "./colors"
 
 const Closet = ({ session }) => {
   const [file, setFile] = useState(null)
   const [result, setResult] = useState("")
   const [address, setAddress] = useState("")
   const [category, setCategory] = useState("top")
-  const [color, setColor] = useState("")
+  const [colorHex, setColorHex] = useState("")
+  const [multicolor, setMulticolor] = useState(false)
   const [name, setName] = useState("")
   const [items, setItems] = useState([])
   const [loadingItems, setLoadingItems] = useState(true)
@@ -34,7 +22,8 @@ const Closet = ({ session }) => {
   const [itemToDelete, setItemToDelete] = useState(null)
   const [itemToEdit, setItemToEdit] = useState(null)
   const [editName, setEditName] = useState("")
-  const [editColor, setEditColor] = useState("")
+  const [editColorHex, setEditColorHex] = useState("")
+  const [editMulticolor, setEditMulticolor] = useState(false)
   const [editError, setEditError] = useState("")
   const [filter, setFilter] = useState("all")
   const [colorFilter, setColorFilter] = useState("all")
@@ -80,7 +69,8 @@ const Closet = ({ session }) => {
     formData.append("file", file)
     formData.append("name", name)
     formData.append("category", category)
-    formData.append("color", color)
+    formData.append("color", multicolor ? "multicolor" : "")
+    formData.append("color_hex", colorHex)
     setUploading(true)
 
     try {
@@ -126,7 +116,8 @@ const Closet = ({ session }) => {
   const openEdit = (item) => {
     setItemToEdit(item)
     setEditName(item.name)
-    setEditColor(item.color || "")
+    setEditMulticolor(item.color === "multicolor")
+    setEditColorHex(item.color_hex || "")
     setEditError("")
   }
 
@@ -139,7 +130,11 @@ const Closet = ({ session }) => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`
         },
-        body: JSON.stringify({ name: editName, color: editColor })
+        body: JSON.stringify({
+          name: editName,
+          color: editMulticolor ? "multicolor" : "",
+          color_hex: editColorHex
+        })
       })
       const data = await response.json()
       if (!response.ok) {
@@ -148,7 +143,9 @@ const Closet = ({ session }) => {
       }
       setItems(
         items.map((item) =>
-          item.id === id ? { ...item, name: data.name, color: data.color } : item
+          item.id === id
+            ? { ...item, name: data.name, color: data.color, color_hex: data.color_hex }
+            : item
         )
       )
       setItemToEdit(null)
@@ -180,12 +177,13 @@ const Closet = ({ session }) => {
       <option value="bottom">Bottom</option>
     </select>
 
-    <select value={color} onChange={(e) => setColor(e.target.value)}>
-      <option value="">color (optional)</option>
-      {COLORS.map((c) => (
-        <option key={c} value={c}>{c}</option>
-      ))}
-    </select>
+    <p>Color (optional)</p>
+    <ColorPicker
+      hex={colorHex}
+      multicolor={multicolor}
+      onHexChange={setColorHex}
+      onMulticolorChange={setMulticolor}
+    />
 
     <p>Photo</p>
     <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />
@@ -270,7 +268,7 @@ const Closet = ({ session }) => {
           <p style={{ margin: 0, fontSize: "13px", color: "#888" }}>
             {item.category}
             {item.color && (
-              <span> · <Swatch color={item.color} />{item.color}</span>
+              <span> · <Swatch color={item.color} hex={item.color_hex} /></span>
             )}
           </p>
           <div style={{ display: "flex", gap: "8px", justifyContent: "center", marginTop: "8px" }}>
@@ -321,16 +319,12 @@ const Closet = ({ session }) => {
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
             />
-            <select
-              className="confirm-input"
-              value={editColor}
-              onChange={(e) => setEditColor(e.target.value)}
-            >
-              <option value="">no color</option>
-              {COLORS.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+            <ColorPicker
+              hex={editColorHex}
+              multicolor={editMulticolor}
+              onHexChange={setEditColorHex}
+              onMulticolorChange={setEditMulticolor}
+            />
             {editError && <p className="confirm-error">{editError}</p>}
           </>
         }
