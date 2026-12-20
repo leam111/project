@@ -3,25 +3,42 @@ import { supabase } from "./supabaseClient"
 import { Link } from "react-router-dom"
 import { API_URL } from "./api"
 import ConfirmModal from "./ConfirmModal"
+import { COLORS, COLOR_HEX } from "./colors"
+
+const Swatch = ({ color }) => (
+  <span
+    style={{
+      display: "inline-block",
+      width: "12px",
+      height: "12px",
+      borderRadius: "50%",
+      background: COLOR_HEX[color],
+      border: "1px solid #999",
+      marginRight: "6px",
+      verticalAlign: "middle"
+    }}
+  />
+)
 
 const Closet = ({ session }) => {
   const [file, setFile] = useState(null)
   const [result, setResult] = useState("")
   const [address, setAddress] = useState("")
   const [category, setCategory] = useState("top")
+  const [color, setColor] = useState("")
   const [name, setName] = useState("")
   const [items, setItems] = useState([])
+  const [loadingItems, setLoadingItems] = useState(true)
+  const [loadError, setLoadError] = useState("")
   const [uploading, setUploading] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [itemToEdit, setItemToEdit] = useState(null)
   const [editName, setEditName] = useState("")
+  const [editColor, setEditColor] = useState("")
   const [editError, setEditError] = useState("")
   const [filter, setFilter] = useState("all")
+  const [colorFilter, setColorFilter] = useState("all")
   const [search, setSearch] = useState("")
-  const [loadingItems, setLoadingItems] = useState(true)
-  const [loadError, setLoadError] = useState("")
-
-
 
   const loadItems = async () => {
     try {
@@ -63,6 +80,7 @@ const Closet = ({ session }) => {
     formData.append("file", file)
     formData.append("name", name)
     formData.append("category", category)
+    formData.append("color", color)
     setUploading(true)
 
     try {
@@ -108,6 +126,7 @@ const Closet = ({ session }) => {
   const openEdit = (item) => {
     setItemToEdit(item)
     setEditName(item.name)
+    setEditColor(item.color || "")
     setEditError("")
   }
 
@@ -120,7 +139,7 @@ const Closet = ({ session }) => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`
         },
-        body: JSON.stringify({ name: editName })
+        body: JSON.stringify({ name: editName, color: editColor })
       })
       const data = await response.json()
       if (!response.ok) {
@@ -129,11 +148,11 @@ const Closet = ({ session }) => {
       }
       setItems(
         items.map((item) =>
-          item.id === id ? { ...item, name: data.name } : item
+          item.id === id ? { ...item, name: data.name, color: data.color } : item
         )
       )
       setItemToEdit(null)
-      setResult("item renamed")
+      setResult("item updated")
     } catch (error) {
       setEditError("could not reach the server, please try again")
     }
@@ -141,10 +160,11 @@ const Closet = ({ session }) => {
 
   const visibleItems = items.filter((item) => {
     const matchesType = filter === "all" || item.category === filter
+    const matchesColor = colorFilter === "all" || item.color === colorFilter
     const matchesSearch = item.name
       .toLowerCase()
       .includes(search.trim().toLowerCase())
-    return matchesType && matchesSearch
+    return matchesType && matchesColor && matchesSearch
   })
 
   return (<>
@@ -160,6 +180,13 @@ const Closet = ({ session }) => {
       <option value="bottom">Bottom</option>
     </select>
 
+    <select value={color} onChange={(e) => setColor(e.target.value)}>
+      <option value="">color (optional)</option>
+      {COLORS.map((c) => (
+        <option key={c} value={c}>{c}</option>
+      ))}
+    </select>
+
     <p>Photo</p>
     <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0])} />
 
@@ -169,7 +196,7 @@ const Closet = ({ session }) => {
 
     {address.length > 0 && <img src={address} alt="your new cutout" style={{ width: "150px" }} />}
 
-        {loadingItems && <p>loading your closet...</p>}
+    {loadingItems && <p>loading your closet...</p>}
 
     {loadError && (
       <div>
@@ -200,6 +227,12 @@ const Closet = ({ session }) => {
             {type === "all" ? "all" : `${type}s`}
           </button>
         ))}
+        <select value={colorFilter} onChange={(e) => setColorFilter(e.target.value)}>
+          <option value="all">all colors</option>
+          {COLORS.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
         <input
           type="text"
           placeholder="search by name"
@@ -210,9 +243,6 @@ const Closet = ({ session }) => {
       </div>
     )}
 
-    {items.length > 0 && visibleItems.length === 0 && (
-      <p>no items match your filter</p>
-    )}
     {items.length > 0 && visibleItems.length === 0 && (
       <p>no items match your filter</p>
     )}
@@ -237,10 +267,15 @@ const Closet = ({ session }) => {
             style={{ width: "100%", height: "180px", objectFit: "contain" }}
           />
           <p style={{ margin: "8px 0 0", fontWeight: "600" }}>{item.name}</p>
-          <p style={{ margin: 0, fontSize: "13px", color: "#888" }}>{item.category}</p>
+          <p style={{ margin: 0, fontSize: "13px", color: "#888" }}>
+            {item.category}
+            {item.color && (
+              <span> · <Swatch color={item.color} />{item.color}</span>
+            )}
+          </p>
           <div style={{ display: "flex", gap: "8px", justifyContent: "center", marginTop: "8px" }}>
             <button onClick={() => openEdit(item)} style={{ cursor: "pointer" }}>
-              rename
+              edit
             </button>
             <button onClick={() => setItemToDelete(item)} style={{ cursor: "pointer" }}>
               delete
@@ -270,7 +305,7 @@ const Closet = ({ session }) => {
     {itemToEdit && (
       <ConfirmModal
         variant="primary"
-        title="Rename this item"
+        title="Edit this item"
         text="Saved looks that use it will show the new name."
         confirmLabel="save"
         cancelLabel="cancel"
@@ -286,6 +321,16 @@ const Closet = ({ session }) => {
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
             />
+            <select
+              className="confirm-input"
+              value={editColor}
+              onChange={(e) => setEditColor(e.target.value)}
+            >
+              <option value="">no color</option>
+              {COLORS.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
             {editError && <p className="confirm-error">{editError}</p>}
           </>
         }
