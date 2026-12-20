@@ -17,9 +17,6 @@ const Looks = ({ session }) => {
   const [loadError, setLoadError] = useState("")
   const [actionError, setActionError] = useState("")
 
-
-
-
   const loadLooks = async () => {
     try {
       const response = await fetch(`${API_URL}/outfits`, {
@@ -108,128 +105,196 @@ const Looks = ({ session }) => {
   )
 
   return (
-    <div className="looks-page">
-      <Link to="/shuffle" className="looks-back">← back to shuffle</Link>
-      <h1 className="looks-title">My looks ♡</h1>
+    <div className="looks-shell">
+      <div className="looks-plaid-bg" aria-hidden="true" />
 
-      {loading && <p>loading your looks...</p>}
-
-      {loadError && (
-        <div className="looks-empty">
-          <p>{loadError}</p>
-          <button className="look-edit" onClick={loadLooks}>try again</button>
-        </div>
-      )}
-
-      {!loading && !loadError && looks.length === 0 && (
-        <p className="looks-empty">no saved looks yet, go shuffle and save one!</p>
-      )}
-
-      {actionError && <p className="confirm-error">{actionError}</p>}
-
-      {looks.length > 0 && (
-        <div className="filter-bar">
-          <p className="filter-label">Filter by occasion</p>
-          <div className="filter-pills">
-            {["all", ...OCCASIONS].map((occasion) => (
-              <button
-                key={occasion}
-                className={occasionFilter === occasion ? "filter-pill active" : "filter-pill"}
-                onClick={() => setOccasionFilter(occasion)}
-              >
-                {occasion}
-              </button>
-            ))}
-          </div>
-          <p className="filter-count">
-            Showing {visibleLooks.length} of {looks.length} looks
-          </p>
-        </div>
-      )}
-
-      {looks.length > 0 && visibleLooks.length === 0 && (
-        <p>no looks for this occasion yet</p>
-      )}
-
-      <div className="looks-grid">
-        {visibleLooks.map((look) => (
-          <div key={look.id} className="look-card">
-            <img src={look.top.url} alt={look.top.name} />
-            <img src={look.bottom.url} alt={look.bottom.name} />
-            <p className="look-title" title={look.name || ""}>
-              {look.name || `${look.top.name} + ${look.bottom.name}`}
-            </p>
-            {look.occasion && <span className="look-tag">{look.occasion}</span>}
-            {look.name && (
-              <p className="look-names">{look.top.name} + {look.bottom.name}</p>
+      <div className="looks-container">
+        {/* Header */}
+        <header className="looks-header">
+          <div className="looks-title-block">
+            <span className="looks-eyebrow">
+              <span className="looks-sparkle" aria-hidden="true">✦</span>
+              LOOKBOOK · ARCHIVE
+            </span>
+            <h1 className="looks-heading">My Looks</h1>
+            {!loading && !loadError && (
+              <div className="looks-stats">
+                <span><strong>{looks.length}</strong> saved outfits</span>
+                {occasionFilter !== "all" && (
+                  <>
+                    <span className="dot" aria-hidden="true">·</span>
+                    <span>showing <strong>{visibleLooks.length}</strong> for {occasionFilter}</span>
+                  </>
+                )}
+              </div>
             )}
-            <div className="look-actions">
-              <button className="look-edit" onClick={() => openEdit(look)}>
-                edit
-              </button>
-              <button className="look-delete" onClick={() => setLookToDelete(look)}>
-                delete
-              </button>
-            </div>
           </div>
-        ))}
-      </div>
 
-      {lookToDelete && (
-        <ConfirmModal
-          title="Remove this look?"
-          text={`${lookToDelete.top.name} + ${lookToDelete.bottom.name} will leave your saved looks. Your clothes stay safe in your closet.`}
-          confirmLabel="yes, remove"
-          cancelLabel="keep it ♡"
-          onConfirm={confirmDelete}
-          onCancel={() => setLookToDelete(null)}
-        >
-          <div className="modal-pieces">
-            <img src={lookToDelete.top.url} alt={lookToDelete.top.name} />
-            <img src={lookToDelete.bottom.url} alt={lookToDelete.bottom.name} />
+          <nav className="looks-nav" aria-label="Wardrobe navigation">
+            <Link to="/" className="looks-pill">My Closet</Link>
+            <Link to="/shuffle" className="looks-pill looks-pill-accent">
+              ✦ Shuffle
+            </Link>
+          </nav>
+        </header>
+
+        {/* Loading / Error / Empty */}
+        {loading && (
+          <div className="looks-empty">
+            <p>Curating your saved looks...</p>
           </div>
-        </ConfirmModal>
-      )}
+        )}
 
-      {lookToEdit && (
-        <ConfirmModal
-          variant="primary"
-          title="Edit this look"
-          text="Change the name or the occasion. The pieces stay the same."
-          confirmLabel="save"
-          cancelLabel="cancel"
-          onConfirm={saveEdit}
-          onCancel={() => setLookToEdit(null)}
-          body={
-            <>
-              <input
-                className="confirm-input"
-                type="text"
-                maxLength={50}
-                placeholder="name (optional)"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-              />
-              <select
-                className="confirm-input"
-                value={editOccasion}
-                onChange={(e) => setEditOccasion(e.target.value)}
-              >
-                <option value="">occasion (optional)</option>
-                {OCCASIONS.map((o) => (
-                  <option key={o} value={o}>{o}</option>
+        {loadError && (
+          <div className="looks-empty">
+            <p className="looks-error">{loadError}</p>
+            <button className="look-btn" onClick={loadLooks}>Try again</button>
+          </div>
+        )}
+
+        {!loading && !loadError && looks.length === 0 && (
+          <div className="looks-empty">
+            <p className="looks-empty-script">“Nothing saved yet — as if!”</p>
+            <p className="looks-empty-sub">
+              Head to <Link to="/shuffle">Shuffle</Link> to pair a top and bottom and save your first look.
+            </p>
+          </div>
+        )}
+
+        {actionError && (
+          <p className="looks-action-error" role="alert">{actionError}</p>
+        )}
+
+        {/* Filter Bar */}
+        {looks.length > 0 && (
+          <div className="looks-filter-bar">
+            <div className="looks-filter-left">
+              <span className="filter-label">Occasion</span>
+              <div className="filter-pills">
+                {["all", ...OCCASIONS].map((occasion) => (
+                  <button
+                    key={occasion}
+                    className={
+                      occasionFilter === occasion ? "filter-pill is-active" : "filter-pill"
+                    }
+                    onClick={() => setOccasionFilter(occasion)}
+                  >
+                    {occasion === "all" ? "All" : occasion}
+                  </button>
                 ))}
-              </select>
-              {editError && <p className="confirm-error">{editError}</p>}
-            </>
-          }
-        >
-          <div className="modal-pieces">
-            <img src={lookToEdit.top.url} alt={lookToEdit.top.name} />
-            <img src={lookToEdit.bottom.url} alt={lookToEdit.bottom.name} />
+              </div>
+            </div>
+            <span className="filter-count">
+              {visibleLooks.length} / {looks.length}
+            </span>
           </div>
-        </ConfirmModal>
-      )}
+        )}
+
+        {looks.length > 0 && visibleLooks.length === 0 && (
+          <div className="looks-empty">
+            <p>No looks saved for <strong>{occasionFilter}</strong> yet.</p>
+          </div>
+        )}
+
+        {/* Looks Grid */}
+        <div className="looks-grid">
+          {visibleLooks.map((look) => (
+            <article key={look.id} className="look-card">
+              <div className="look-stage">
+                {look.occasion && <span className="look-tag">{look.occasion}</span>}
+                <div className="look-pair">
+                  <div className="look-slot">
+                    <img src={look.top.url} alt={look.top.name} loading="lazy" />
+                  </div>
+                  <div className="look-slot">
+                    <img src={look.bottom.url} alt={look.bottom.name} loading="lazy" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="look-info">
+                <h2 className="look-title" title={look.name || ""}>
+                  {look.name || `${look.top.name} + ${look.bottom.name}`}
+                </h2>
+                {look.name && (
+                  <p className="look-names">
+                    {look.top.name} + {look.bottom.name}
+                  </p>
+                )}
+              </div>
+
+              <div className="look-actions">
+                <button className="look-btn" onClick={() => openEdit(look)}>
+                  Edit
+                </button>
+                <button
+                  className="look-btn look-btn-danger"
+                  onClick={() => setLookToDelete(look)}
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Modals */}
+        {lookToDelete && (
+          <ConfirmModal
+            title="Remove this look?"
+            text={`${lookToDelete.top.name} + ${lookToDelete.bottom.name} will leave your saved looks. Your clothes stay safe in your closet.`}
+            confirmLabel="yes, remove"
+            cancelLabel="keep it ♡"
+            onConfirm={confirmDelete}
+            onCancel={() => setLookToDelete(null)}
+          >
+            <div className="modal-pieces">
+              <img src={lookToDelete.top.url} alt={lookToDelete.top.name} />
+              <img src={lookToDelete.bottom.url} alt={lookToDelete.bottom.name} />
+            </div>
+          </ConfirmModal>
+        )}
+
+        {lookToEdit && (
+          <ConfirmModal
+            variant="primary"
+            title="Edit this look"
+            text="Change the name or the occasion. The pieces stay the same."
+            confirmLabel="save"
+            cancelLabel="cancel"
+            onConfirm={saveEdit}
+            onCancel={() => setLookToEdit(null)}
+            body={
+              <>
+                <input
+                  className="confirm-input"
+                  type="text"
+                  maxLength={50}
+                  placeholder="name (optional)"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                />
+                <select
+                  className="confirm-input"
+                  value={editOccasion}
+                  onChange={(e) => setEditOccasion(e.target.value)}
+                >
+                  <option value="">occasion (optional)</option>
+                  {OCCASIONS.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+                {editError && <p className="confirm-error">{editError}</p>}
+              </>
+            }
+          >
+            <div className="modal-pieces">
+              <img src={lookToEdit.top.url} alt={lookToEdit.top.name} />
+              <img src={lookToEdit.bottom.url} alt={lookToEdit.bottom.name} />
+            </div>
+          </ConfirmModal>
+        )}
+      </div>
     </div>
   )
 }

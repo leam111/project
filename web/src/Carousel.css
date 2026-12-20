@@ -1,21 +1,42 @@
 .carousel {
   position: relative;
-  width: 320px;
+  width: 100%;
   max-width: 100%;
-  height: 210px;
+  height: 245px;
   overflow: hidden;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 48%, #ffffff 0%, #f7eff4 100%);
+  border: 1px solid rgba(29, 23, 28, 0.07);
+}
+
+/* Soft studio floor glow under the active piece */
+.carousel::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 135px;
+  height: 18px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(29, 23, 28, 0.16) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .carousel-item {
   position: absolute;
   top: 0;
   left: 50%;
-  width: 150px;
+  width: 168px;
   height: 100%;
+  padding: 1.15rem 0.5rem 1.45rem;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.45s ease, opacity 0.45s ease;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+  will-change: transform, opacity;
 }
 
 .carousel-item .sticker {
@@ -24,6 +45,21 @@
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+  filter:
+    drop-shadow(1.5px 0 0 #ffffff)
+    drop-shadow(-1.5px 0 0 #ffffff)
+    drop-shadow(0 1.5px 0 #ffffff)
+    drop-shadow(0 -1.5px 0 #ffffff)
+    drop-shadow(0 12px 16px rgba(29, 23, 28, 0.13));
+}
+
+.carousel-item.is-center .sticker {
+  filter:
+    drop-shadow(1.5px 0 0 #ffffff)
+    drop-shadow(-1.5px 0 0 #ffffff)
+    drop-shadow(0 1.5px 0 #ffffff)
+    drop-shadow(0 -1.5px 0 #ffffff)
+    drop-shadow(0 16px 22px rgba(29, 23, 28, 0.18));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -31,54 +67,60 @@
     transition: none;
   }
 }
+
+/* Scoped to Shuffle's 3-column .carousel-wrap grid */
 .carousel-wrap {
   position: relative;
-  width: 320px;
+  width: 100%;
   max-width: 100%;
   margin: 0 auto;
 }
 
 .carousel-wrap .arrow-btn {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   padding: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--espresso);
-  background: #fff;
-  border: none;
+  color: var(--ink, #1d171c);
+  background: var(--surface-solid, #ffffff);
+  border: 1px solid var(--line, rgba(29, 23, 28, 0.12));
   border-radius: 50%;
-  box-shadow: 0 1px 2px rgba(59, 42, 32, 0.12), 0 6px 16px rgba(59, 42, 32, 0.14);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+  box-shadow: 0 6px 16px rgba(29, 23, 28, 0.08);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
 }
 
-.carousel-wrap .arrow-btn:hover {
-  color: #fff;
-  background: var(--pink);
-  transform: scale(1.08);
-  box-shadow: 0 2px 4px rgba(255, 45, 149, 0.25), 0 10px 22px rgba(255, 45, 149, 0.35);
+.carousel-wrap .arrow-btn:hover:not(:disabled) {
+  color: var(--ink, #1d171c);
+  background: var(--blush, #f8e8f0);
+  border-color: var(--gold, #d6a637);
+  transform: scale(1.06);
+  box-shadow: 0 10px 22px rgba(214, 166, 55, 0.18);
 }
 
-.carousel-wrap .arrow-btn:active {
+.carousel-wrap .arrow-btn:active:not(:disabled) {
   transform: scale(0.94);
 }
 
 .carousel-wrap .arrow-btn:disabled,
 .carousel-wrap .arrow-btn:disabled:hover {
-  color: var(--espresso);
-  background: #fff;
+  color: var(--muted, #6e626b);
+  background: var(--surface-solid, #ffffff);
+  border-color: var(--line, rgba(29, 23, 28, 0.12));
   opacity: 0.35;
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
 }
 
-.arrow-left {
-  left: 4px;
-}
+@media (max-width: 860px) {
+  .carousel {
+    height: 205px;
+  }
 
-.arrow-right {
-  right: 4px;
+  .carousel-item {
+    width: 140px;
+  }
 }

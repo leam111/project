@@ -1,0 +1,481 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+:root {
+  --paper: #fbf7f4;
+  --card: rgba(255, 253, 251, 0.92);
+  --ink: #1d171c;
+  --muted: #6e626b;
+  --hairline: rgba(29, 23, 28, 0.11);
+  --hairline-strong: rgba(29, 23, 28, 0.28);
+  --plaid-gold: #d6a637;
+  --plaid-rose: #d94b8c;
+  --blush: #f7e6ee;
+  --espresso: #1d171c;
+  --espresso-hover: #352932;
+  --err-bg: #fff0f6;
+  --err-ink: #a61b5b;
+  --err-line: rgba(166, 27, 91, 0.24);
+  --ok-bg: #eefaf2;
+  --ok-ink: #166534;
+  --ok-line: rgba(22, 101, 52, 0.24);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.atelier-stage {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  background:
+    radial-gradient(circle at 12% 15%, rgba(217, 75, 140, 0.12), transparent 42%),
+    radial-gradient(circle at 88% 85%, rgba(214, 166, 55, 0.16), transparent 46%),
+    var(--paper);
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Subtle Clueless-inspired tartan whisper */
+.atelier-plaid-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.28;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(214, 166, 55, 0.12) 0 2px,
+      transparent 2px 44px,
+      rgba(217, 75, 140, 0.08) 44px 46px,
+      transparent 46px 110px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(214, 166, 55, 0.12) 0 2px,
+      transparent 2px 44px,
+      rgba(217, 75, 140, 0.08) 44px 46px,
+      transparent 46px 110px
+    );
+}
+
+.atelier-frame {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
+  min-height: min(700px, 90dvh);
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  background: var(--card);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--hairline);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 70px rgba(29, 23, 28, 0.09),
+    0 2px 0 rgba(255, 255, 255, 0.8) inset;
+  animation: atelier-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes atelier-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Editorial Film Side */
+.atelier-lookbook {
+  padding: 1rem;
+  display: flex;
+}
+
+.lookbook-media {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #171216;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.lookbook-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+  filter: contrast(1.05) saturate(1.06);
+}
+
+.lookbook-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(20, 14, 19, 0.56) 0%, rgba(20, 14, 19, 0.06) 44%, rgba(20, 14, 19, 0.84) 100%),
+    radial-gradient(circle at 80% 18%, rgba(214, 166, 55, 0.18), transparent 48%);
+}
+
+.lookbook-topbar,
+.lookbook-footer {
+  position: relative;
+  z-index: 2;
+  padding: 1.25rem 1.35rem;
+}
+
+.lookbook-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lookbook-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.75rem;
+  border-radius: 999px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.69rem;
+  letter-spacing: 0.12em;
+  color: #fff9f2;
+  background: rgba(23, 18, 22, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(10px);
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--plaid-gold);
+  box-shadow: 0 0 8px var(--plaid-gold);
+}
+
+.lookbook-toggle {
+  padding: 0.38rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  transition: background 160ms ease, transform 120ms ease;
+}
+
+.lookbook-toggle:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.lookbook-kicker {
+  display: inline-block;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: #f4d37e;
+  margin-bottom: 0.35rem;
+}
+
+.lookbook-quote {
+  margin: 0;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(2.4rem, 4vw, 3.5rem);
+  line-height: 0.96;
+  color: #ffffff;
+}
+
+.lookbook-sub {
+  margin: 0.55rem 0 0;
+  max-width: 34ch;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: rgba(255, 250, 246, 0.84);
+}
+
+/* Auth Form Side */
+.atelier-auth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+}
+
+.atelier-auth-inner {
+  width: 100%;
+  max-width: 400px;
+}
+
+.atelier-toprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.atelier-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.brand-mark {
+  color: var(--plaid-rose);
+  font-size: 0.85rem;
+}
+
+.atelier-pills {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--blush);
+  border: 1px solid rgba(217, 75, 140, 0.16);
+}
+
+.atelier-pills .pill {
+  padding: 0.34rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  transition: all 160ms ease;
+}
+
+.atelier-pills .pill.is-active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(29, 23, 28, 0.08);
+}
+
+.atelier-header {
+  margin-bottom: 1.65rem;
+}
+
+.atelier-title {
+  margin: 0;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(2.35rem, 3.6vw, 3.1rem);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.atelier-subtitle {
+  margin: 0.5rem 0 0;
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+
+/* Compatible with existing Login.jsx & Register.jsx */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.field-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+
+.input {
+  width: 100%;
+  height: 46px;
+  padding: 0 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.94rem;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.input::placeholder {
+  color: #a89ea6;
+}
+
+.input:focus {
+  border-color: var(--plaid-gold);
+  box-shadow: 0 0 0 4px rgba(214, 166, 55, 0.16);
+}
+
+.password-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.password-row .input {
+  flex: 1;
+}
+
+.btn {
+  font-family: inherit;
+  font-weight: 600;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.btn-small {
+  height: 46px;
+  padding: 0 0.95rem;
+  font-size: 0.82rem;
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid var(--hairline);
+}
+
+.btn-small:hover {
+  border-color: var(--hairline-strong);
+  background: var(--blush);
+}
+
+.btn-primary {
+  width: 100%;
+  height: 48px;
+  margin-top: 0.25rem;
+  font-size: 0.93rem;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--espresso) 0%, #3a2333 100%);
+  border: 1px solid rgba(214, 166, 55, 0.35);
+  box-shadow: 0 10px 24px rgba(29, 23, 28, 0.16);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--espresso-hover) 0%, #522845 100%);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rules {
+  list-style: none;
+  margin: 0.1rem 0 0;
+  padding: 0.85rem 0.95rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 0.7rem;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid var(--hairline);
+  font-size: 0.78rem;
+}
+
+.rule-ok {
+  color: var(--ok-ink);
+  font-weight: 600;
+}
+
+.rule-bad {
+  color: var(--muted);
+}
+
+.auth-message {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  border-radius: 12px;
+}
+
+.auth-message:not(:empty) {
+  padding: 0.7rem 0.9rem;
+  background: var(--err-bg);
+  color: var(--err-ink);
+  border: 1px solid var(--err-line);
+  animation: gentle-shake 280ms ease;
+}
+
+.auth-message.ok:not(:empty) {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  border-color: var(--ok-line);
+  animation: none;
+}
+
+@keyframes gentle-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.auth-switch {
+  margin: 1.4rem 0 0;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.auth-switch a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1.5px solid var(--plaid-gold);
+  padding-bottom: 1px;
+}
+
+.auth-switch a:hover {
+  color: var(--plaid-rose);
+  border-bottom-color: var(--plaid-rose);
+}
+
+@media (max-width: 940px) {
+  .atelier-frame {
+    grid-template-columns: 1fr;
+    border-radius: 22px;
+  }
+
+  .lookbook-media {
+    min-height: 250px;
+  }
+
+  .rules {
+    grid-template-columns: 1fr;
+  }
+}

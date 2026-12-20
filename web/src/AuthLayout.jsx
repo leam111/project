@@ -1,67 +1,105 @@
-import "./Auth.css"
-import { APP_NAME } from "./brand"
-import WardrobePreview from "./WardrobePreview"
+import { useRef, useState } from "react"
+import { Link, useLocation } from "react-router-dom"
+import cherVideo from "./assets/cher.mp4"
+import "./AuthLayout.css"
 
-const TICKER = "TOPS ✦ BOTTOMS ✦ SHUFFLE ✦ SAVE LOOKS ✦ SURPRISE ME ✦ "
+const AuthLayout = ({ windowTitle, heading, subheading, children }) => {
+  const videoRef = useRef(null)
+  const [paused, setPaused] = useState(false)
+  const { pathname } = useLocation()
+  const isRegister = pathname.includes("register")
 
-const AuthLayout = ({ windowTitle, heading, subheading, children }) => (
-  <main className="auth-page">
-    <svg className="auth-bg" aria-hidden="true">
-      <defs>
-        <pattern id="spots" width="120" height="120" patternUnits="userSpaceOnUse">
-          <rect width="120" height="120" fill="#fff0f6" />
-          <g fill="#ffb3d1" stroke="#3b2a20" strokeWidth="2">
-            <ellipse cx="24" cy="22" rx="15" ry="9" transform="rotate(-30 24 22)" />
-            <ellipse cx="84" cy="16" rx="12" ry="8" transform="rotate(25 84 16)" />
-            <ellipse cx="60" cy="58" rx="16" ry="10" transform="rotate(-10 60 58)" />
-            <ellipse cx="18" cy="84" rx="13" ry="8" transform="rotate(40 18 84)" />
-            <ellipse cx="100" cy="76" rx="14" ry="9" transform="rotate(-35 100 76)" />
-            <ellipse cx="62" cy="108" rx="11" ry="7" transform="rotate(15 62 108)" />
-          </g>
-          <g fill="#3b2a20">
-            <ellipse cx="28" cy="24" rx="6" ry="3" transform="rotate(-30 28 24)" />
-            <ellipse cx="87" cy="18" rx="5" ry="3" transform="rotate(25 87 18)" />
-            <ellipse cx="64" cy="60" rx="7" ry="3" transform="rotate(-10 64 60)" />
-            <ellipse cx="22" cy="86" rx="5" ry="3" transform="rotate(40 22 86)" />
-            <ellipse cx="104" cy="78" rx="6" ry="3" transform="rotate(-35 104 78)" />
-            <ellipse cx="65" cy="110" rx="5" ry="3" transform="rotate(15 65 110)" />
-          </g>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#spots)" />
-    </svg>
+  const togglePlayback = () => {
+    const el = videoRef.current
+    if (!el) return
+    if (el.paused) {
+      el.play().catch(() => {})
+      setPaused(false)
+    } else {
+      el.pause()
+      setPaused(true)
+    }
+  }
 
-    <div className="auth-window">
-      <div className="titlebar">
-        <span className="titlebar-text">
-          {windowTitle}
-          <span className="cursor">_</span>
-        </span>
-        <span className="titlebar-buttons" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-      </div>
+  return (
+    <div className="atelier-stage">
+      <div className="atelier-plaid-bg" aria-hidden="true" />
 
-      <div className="auth-body">
-        <WardrobePreview />
-        <section className="auth-panel">
-          <p className="brand">{APP_NAME}</p>
-          <h1 className="auth-heading">{heading}</h1>
-          <p className="muted">{subheading}</p>
-          {children}
+      <div className="atelier-frame">
+        <aside className="atelier-lookbook" aria-label="Wardrobe film preview">
+          <div className="lookbook-media">
+            <video
+              ref={videoRef}
+              className="lookbook-video"
+              src={cherVideo}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+            />
+            <div className="lookbook-vignette" />
+
+            <div className="lookbook-topbar">
+              <span className="lookbook-tag">
+                <i className="live-dot" aria-hidden="true" />
+                FALL FASHIONS · ARCHIVE
+              </span>
+              <button
+                type="button"
+                className="lookbook-toggle"
+                onClick={togglePlayback}
+                aria-label={paused ? "Play wardrobe film" : "Pause wardrobe film"}
+              >
+                {paused ? "Play" : "Pause"}
+              </button>
+            </div>
+
+            <div className="lookbook-footer">
+              <span className="lookbook-kicker">CHER’S WARDROBE</span>
+              <p className="lookbook-quote">“Totally crucial.”</p>
+              <p className="lookbook-sub">
+                Smart outfit shuffling, clean cutouts &amp; saved looks.
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        <section className="atelier-auth" aria-label={heading}>
+          <div className="atelier-auth-inner">
+            <div className="atelier-toprow">
+              <span className="atelier-brand">
+                <span className="brand-mark" aria-hidden="true">✦</span>
+                {windowTitle || "ATELIER.EXE"}
+              </span>
+
+              <nav className="atelier-pills" aria-label="Authentication mode">
+                <Link
+                  to="/login"
+                  className={!isRegister ? "pill is-active" : "pill"}
+                >
+                  Log in
+                </Link>
+                <Link
+                  to="/register"
+                  className={isRegister ? "pill is-active" : "pill"}
+                >
+                  Sign up
+                </Link>
+              </nav>
+            </div>
+
+            <header className="atelier-header">
+              <h1 className="atelier-title">{heading}</h1>
+              <p className="atelier-subtitle">{subheading}</p>
+            </header>
+
+            {children}
+          </div>
         </section>
       </div>
-
-      <div className="ticker" aria-hidden="true">
-        <div className="ticker-track">
-          <span>{TICKER.repeat(4)}</span>
-          <span>{TICKER.repeat(4)}</span>
-        </div>
-      </div>
     </div>
-  </main>
-)
+  )
+}
 
 export default AuthLayout

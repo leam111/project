@@ -85,6 +85,8 @@ const Closet = ({ session }) => {
       if (response.ok) {
         setAddress(data.url)
         setResult("cutout done")
+        setName("")
+        setFile(null)
         loadItems()
       } else {
         setResult(data.detail)
@@ -166,206 +168,282 @@ const Closet = ({ session }) => {
     return matchesType && matchesColor && matchesSearch
   })
 
+  const topCount = items.filter((i) => i.category === "top").length
+  const bottomCount = items.filter((i) => i.category === "bottom").length
+
   return (
-    <div className="page">
-      <header className="closet-header">
-        <div>
-          <p className="brand">{APP_NAME}</p>
-          <h1>my closet ♡</h1>
-        </div>
-        <nav className="closet-nav">
-          <Link className="btn btn-small" to="/shuffle">shuffle</Link>
-          <Link className="btn btn-small" to="/looks">my looks</Link>
-          <Link className="btn btn-small" to="/settings">settings</Link>
-          <button className="btn btn-small" onClick={() => supabase.auth.signOut()}>
-            logout
-          </button>
-        </nav>
-      </header>
+    <div className="closet-shell">
+      <div className="closet-plaid-bg" aria-hidden="true" />
 
-      <section className="card closet-section">
-        <h2>add a piece</h2>
-        <div className="form-grid">
-          <label className="field">
-            <span className="field-label">Name</span>
-            <input
-              className="input"
-              type="text"
-              maxLength={50}
-              placeholder="e.g. pink jacket"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-
-          <label className="field">
-            <span className="field-label">Category</span>
-            <select
-              className="input"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="top">Top</option>
-              <option value="bottom">Bottom</option>
-            </select>
-          </label>
-
-          <div className="field">
-            <span className="field-label">Color (optional)</span>
-            <ColorPicker
-              hex={colorHex}
-              multicolor={multicolor}
-              onHexChange={setColorHex}
-              onMulticolorChange={setMulticolor}
-            />
+      <div className="closet-container">
+        {/* Header */}
+        <header className="closet-header">
+          <div className="closet-title-block">
+            <span className="closet-eyebrow">
+              <span className="closet-sparkle" aria-hidden="true">✦</span>
+              {APP_NAME} · WARDROBE
+            </span>
+            <h1 className="closet-title">My Closet</h1>
+            <div className="closet-stats">
+              <span><strong>{items.length}</strong> pieces</span>
+              <span className="dot" aria-hidden="true">·</span>
+              <span><strong>{topCount}</strong> tops</span>
+              <span className="dot" aria-hidden="true">·</span>
+              <span><strong>{bottomCount}</strong> bottoms</span>
+            </div>
           </div>
 
-          <label className="field">
-            <span className="field-label">Photo</span>
-            <input
-              className="input"
-              type="file"
-              accept="image/*"
-              onChange={(e) => setFile(e.target.files[0])}
-            />
-          </label>
-        </div>
-
-        <div className="upload-actions">
-          <button className="btn btn-primary" onClick={handleUpload} disabled={uploading}>
-            {uploading ? "working..." : "Upload"}
-          </button>
-          {result && <span className="muted">{result}</span>}
-          {address.length > 0 && (
-            <img className="upload-preview" src={address} alt="your new cutout" />
-          )}
-        </div>
-      </section>
-
-      {loadingItems && <p className="empty-state">loading your closet...</p>}
-
-      {loadError && (
-        <div className="empty-state">
-          <p className="error-text">{loadError}</p>
-          <button className="btn" onClick={loadItems}>try again</button>
-        </div>
-      )}
-
-      {!loadingItems && !loadError && items.length === 0 && (
-        <p className="empty-state">your closet is empty, upload your first piece above ♡</p>
-      )}
-
-      {items.length > 0 && (
-        <div className="card row closet-section">
-          {["all", "top", "bottom"].map((type) => (
+          <nav className="closet-nav" aria-label="Primary navigation">
+            <Link className="nav-pill nav-pill-accent" to="/shuffle">
+              ✦ Shuffle
+            </Link>
+            <Link className="nav-pill" to="/looks">
+              My Looks
+            </Link>
+            <Link className="nav-pill" to="/settings">
+              Settings
+            </Link>
             <button
-              key={type}
-              className={filter === type ? "btn btn-small active" : "btn btn-small"}
-              onClick={() => setFilter(type)}
+              className="nav-pill nav-pill-ghost"
+              onClick={() => supabase.auth.signOut()}
             >
-              {type === "all" ? "all" : `${type}s`}
+              Log out
             </button>
-          ))}
-          <select
-            className="input"
-            value={colorFilter}
-            onChange={(e) => setColorFilter(e.target.value)}
-          >
-            <option value="all">all colors</option>
-            {COLORS.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-          <input
-            className="input"
-            type="text"
-            placeholder="search by name"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <span className="muted">{visibleItems.length} of {items.length}</span>
-        </div>
-      )}
+          </nav>
+        </header>
 
-      {items.length > 0 && visibleItems.length === 0 && (
-        <p className="empty-state">no items match your filter</p>
-      )}
-
-      <div className="item-grid">
-        {visibleItems.map((item) => (
-          <div key={item.id} className="card item-card">
-            <img src={item.url} alt={item.name} />
-            <p className="item-name">{item.name}</p>
-            <div className="item-meta">
-              <span className="tag">{item.category}</span>
-              {item.color && <Swatch color={item.color} hex={item.color_hex} />}
+        {/* Upload Studio */}
+        <section className="atelier-card upload-studio">
+          <div className="studio-head">
+            <div>
+              <span className="studio-kicker">NEW ARRIVAL</span>
+              <h2 className="studio-title">Add a piece</h2>
             </div>
-            <div className="item-actions">
-              <button className="btn btn-small" onClick={() => openEdit(item)}>
-                edit
-              </button>
-              <button className="btn btn-small" onClick={() => setItemToDelete(item)}>
-                delete
-              </button>
-            </div>
+            {address.length > 0 && (
+              <div className="preview-chip">
+                <img className="upload-preview" src={address} alt="your new cutout" />
+                <span>Cutout ready</span>
+              </div>
+            )}
           </div>
-        ))}
-      </div>
 
-      {itemToDelete && (
-        <ConfirmModal
-          title="Remove this item?"
-          text={`${itemToDelete.name} will leave your closet. Any saved looks that use it will be removed too.`}
-          confirmLabel="yes, remove"
-          cancelLabel="keep it ♡"
-          onConfirm={confirmDelete}
-          onCancel={() => setItemToDelete(null)}
-        >
-          <img
-            src={itemToDelete.url}
-            alt={itemToDelete.name}
-            style={{ width: "100px", height: "100px", objectFit: "contain" }}
-          />
-        </ConfirmModal>
-      )}
-
-      {itemToEdit && (
-        <ConfirmModal
-          variant="primary"
-          title="Edit this item"
-          text="Saved looks that use it will show the new name."
-          confirmLabel="save"
-          cancelLabel="cancel"
-          onConfirm={saveItemEdit}
-          onCancel={() => setItemToEdit(null)}
-          body={
-            <>
+          <div className="form-grid">
+            <label className="studio-field">
+              <span className="studio-label">Piece name</span>
               <input
-                className="confirm-input"
+                className="studio-input"
                 type="text"
                 maxLength={50}
-                placeholder="item name"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
+                placeholder="e.g. Yellow plaid blazer"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
+            </label>
+
+            <label className="studio-field">
+              <span className="studio-label">Category</span>
+              <select
+                className="studio-input"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="top">Top</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </label>
+
+            <div className="studio-field">
+              <span className="studio-label">Color (optional)</span>
               <ColorPicker
-                hex={editColorHex}
-                multicolor={editMulticolor}
-                onHexChange={setEditColorHex}
-                onMulticolorChange={setEditMulticolor}
+                hex={colorHex}
+                multicolor={multicolor}
+                onHexChange={setColorHex}
+                onMulticolorChange={setMulticolor}
               />
-              {editError && <p className="confirm-error">{editError}</p>}
-            </>
-          }
-        >
-          <img
-            src={itemToEdit.url}
-            alt={itemToEdit.name}
-            style={{ width: "100px", height: "100px", objectFit: "contain" }}
-          />
-        </ConfirmModal>
-      )}
+            </div>
+
+            <label className="studio-field">
+              <span className="studio-label">Photo</span>
+              <input
+                className="studio-input studio-file"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setFile(e.target.files[0])}
+              />
+            </label>
+          </div>
+
+          <div className="upload-actions">
+            <button
+              className="btn-atelier-primary"
+              onClick={handleUpload}
+              disabled={uploading}
+            >
+              {uploading ? "Cutting out..." : "Upload & Cut Out ✦"}
+            </button>
+            {result && <span className="upload-status">{result}</span>}
+          </div>
+        </section>
+
+        {/* Loading / Error / Empty */}
+        {loadingItems && (
+          <div className="atelier-empty">
+            <p>Opening your wardrobe...</p>
+          </div>
+        )}
+
+        {loadError && (
+          <div className="atelier-empty">
+            <p className="error-text">{loadError}</p>
+            <button className="btn-atelier-ghost" onClick={loadItems}>
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!loadingItems && !loadError && items.length === 0 && (
+          <div className="atelier-empty">
+            <p className="empty-script">“As if this closet were empty.”</p>
+            <p className="empty-sub">Upload your first top or bottom above to start curating looks.</p>
+          </div>
+        )}
+
+        {/* Filter Toolbar */}
+        {items.length > 0 && (
+          <div className="atelier-card filter-bar">
+            <div className="filter-pills">
+              {["all", "top", "bottom"].map((type) => (
+                <button
+                  key={type}
+                  className={filter === type ? "filter-pill is-active" : "filter-pill"}
+                  onClick={() => setFilter(type)}
+                >
+                  {type === "all" ? "All" : `${type.charAt(0).toUpperCase() + type.slice(1)}s`}
+                </button>
+              ))}
+            </div>
+
+            <div className="filter-controls">
+              <select
+                className="studio-input filter-select"
+                value={colorFilter}
+                onChange={(e) => setColorFilter(e.target.value)}
+              >
+                <option value="all">All colors</option>
+                {COLORS.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+
+              <input
+                className="studio-input filter-search"
+                type="text"
+                placeholder="Search by name..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+
+              <span className="filter-count">
+                {visibleItems.length} / {items.length}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {items.length > 0 && visibleItems.length === 0 && (
+          <div className="atelier-empty">
+            <p>No pieces match your current filter.</p>
+          </div>
+        )}
+
+        {/* Garment Grid */}
+        <div className="item-grid">
+          {visibleItems.map((item) => (
+            <article key={item.id} className="item-card">
+              <div className="item-stage">
+                <span className="item-badge">{item.category}</span>
+                <img src={item.url} alt={item.name} loading="lazy" />
+              </div>
+
+              <div className="item-info">
+                <p className="item-name">{item.name}</p>
+                <div className="item-meta">
+                  {item.color && <Swatch color={item.color} hex={item.color_hex} />}
+                </div>
+              </div>
+
+              <div className="item-actions">
+                <button className="action-btn" onClick={() => openEdit(item)}>
+                  Edit
+                </button>
+                <button
+                  className="action-btn action-btn-danger"
+                  onClick={() => setItemToDelete(item)}
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Modals */}
+        {itemToDelete && (
+          <ConfirmModal
+            title="Remove this item?"
+            text={`${itemToDelete.name} will leave your closet. Any saved looks that use it will be removed too.`}
+            confirmLabel="yes, remove"
+            cancelLabel="keep it ♡"
+            onConfirm={confirmDelete}
+            onCancel={() => setItemToDelete(null)}
+          >
+            <img
+              src={itemToDelete.url}
+              alt={itemToDelete.name}
+              style={{ width: "100px", height: "100px", objectFit: "contain" }}
+            />
+          </ConfirmModal>
+        )}
+
+        {itemToEdit && (
+          <ConfirmModal
+            variant="primary"
+            title="Edit this item"
+            text="Saved looks that use it will show the new name."
+            confirmLabel="save"
+            cancelLabel="cancel"
+            onConfirm={saveItemEdit}
+            onCancel={() => setItemToEdit(null)}
+            body={
+              <>
+                <input
+                  className="confirm-input"
+                  type="text"
+                  maxLength={50}
+                  placeholder="item name"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                />
+                <ColorPicker
+                  hex={editColorHex}
+                  multicolor={editMulticolor}
+                  onHexChange={setEditColorHex}
+                  onMulticolorChange={setEditMulticolor}
+                />
+                {editError && <p className="confirm-error">{editError}</p>}
+              </>
+            }
+          >
+            <img
+              src={itemToEdit.url}
+              alt={itemToEdit.name}
+              style={{ width: "100px", height: "100px", objectFit: "contain" }}
+            />
+          </ConfirmModal>
+        )}
+      </div>
     </div>
   )
 }
+
 export default Closet

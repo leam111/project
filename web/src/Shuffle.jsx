@@ -12,7 +12,7 @@ const Chevron = ({ direction }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="2.5"
+    strokeWidth="2.2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
@@ -35,19 +35,32 @@ const Shuffle = ({ session }) => {
   const [lookName, setLookName] = useState("")
   const [occasion, setOccasion] = useState("")
 
-  const tops = items.filter(item => item.category === "top")
-  const bottoms = items.filter(item => item.category === "bottom")
+  const tops = items.filter((item) => item.category === "top")
+  const bottoms = items.filter((item) => item.category === "bottom")
 
   const currentTop = tops[topIndex]
   const currentBottom = bottoms[bottomIndex]
 
-  const nextTop = () => setTopIndex((topIndex + 1) % tops.length)
-  const prevTop = () => setTopIndex((topIndex - 1 + tops.length) % tops.length)
+  const nextTop = () => {
+    if (!tops.length) return
+    setTopIndex((prev) => (prev + 1) % tops.length)
+  }
+  const prevTop = () => {
+    if (!tops.length) return
+    setTopIndex((prev) => (prev - 1 + tops.length) % tops.length)
+  }
 
-  const nextBottom = () => setBottomIndex((bottomIndex + 1) % bottoms.length)
-  const prevBottom = () => setBottomIndex((bottomIndex - 1 + bottoms.length) % bottoms.length)
+  const nextBottom = () => {
+    if (!bottoms.length) return
+    setBottomIndex((prev) => (prev + 1) % bottoms.length)
+  }
+  const prevBottom = () => {
+    if (!bottoms.length) return
+    setBottomIndex((prev) => (prev - 1 + bottoms.length) % bottoms.length)
+  }
 
   const saveLook = async () => {
+    if (!currentTop || !currentBottom) return
     setSaving(true)
     try {
       const response = await fetch(`${API_URL}/outfits`, {
@@ -90,7 +103,7 @@ const Shuffle = ({ session }) => {
   const loadItems = async () => {
     try {
       const response = await fetch(`${API_URL}/getAll`, {
-        headers: { Authorization: `Bearer ${session.access_token}` }
+        headers: { Authorization: `Bearer ${session.access_token}` },
       })
       if (!response.ok) {
         setLoadError("could not load your closet, please try again")
@@ -111,120 +124,223 @@ const Shuffle = ({ session }) => {
   }, [session])
 
   const surprise = () => {
-    if (!topLocked) setTopIndex(Math.floor(Math.random() * tops.length))
-    if (!bottomLocked) setBottomIndex(Math.floor(Math.random() * bottoms.length))
+    if (!topLocked && tops.length) {
+      setTopIndex(Math.floor(Math.random() * tops.length))
+    }
+    if (!bottomLocked && bottoms.length) {
+      setBottomIndex(Math.floor(Math.random() * bottoms.length))
+    }
   }
 
   return (
-    <div className="shuffle-page">
-      <header className="shuffle-header">
-        <Link to="/" className="back-link">← my closet</Link>
-        <Link to="/looks" className="back-link">my looks ♡</Link>
-        <h1 className="shuffle-title">Shuffle ✦</h1>
-        {!loadingItems && !loadError && (
-          <p className="count-badge">{tops.length} tops and {bottoms.length} bottoms</p>
+    <div className="shuffle-shell">
+      <div className="shuffle-plaid-bg" aria-hidden="true" />
+
+      <div className="shuffle-container">
+        <header className="shuffle-header">
+          <div className="shuffle-title-block">
+            <span className="shuffle-eyebrow">
+              <span className="shuffle-sparkle" aria-hidden="true">✦</span>
+              AUTO DRESS · STUDIO
+            </span>
+            <h1 className="shuffle-title">Shuffle</h1>
+            {!loadingItems && !loadError && (
+              <div className="shuffle-stats">
+                <span><strong>{tops.length}</strong> tops</span>
+                <span className="dot" aria-hidden="true">·</span>
+                <span><strong>{bottoms.length}</strong> bottoms</span>
+              </div>
+            )}
+          </div>
+
+          <nav className="shuffle-nav" aria-label="Wardrobe navigation">
+            <Link to="/" className="shuffle-pill">← My Closet</Link>
+            <Link to="/looks" className="shuffle-pill shuffle-pill-soft">My Looks ♡</Link>
+          </nav>
+        </header>
+
+        {loadingItems && (
+          <div className="shuffle-empty">
+            <p>Pulling racks from your closet...</p>
+          </div>
         )}
-      </header>
 
-      {loadingItems && <p className="empty-msg">loading your closet...</p>}
-
-      {loadError && (
-        <div className="empty-msg">
-          <p>{loadError}</p>
-          <button className="lock-btn" onClick={loadItems}>try again</button>
-        </div>
-      )}
-
-      {!loadingItems && !loadError && (
-        <>
-          <div className="stage">
-            <div className={topLocked ? "piece locked" : "piece"}>
-              <span className="piece-label">TOP</span>
-              <div className="carousel-wrap">
-                {tops.length > 0 && (
-                  <button className="arrow-btn" onClick={prevTop} disabled={topLocked} aria-label="previous top">
-                    <Chevron direction="left" />
-                  </button>
-                )}
-                <Carousel items={tops} index={topIndex} />
-                {tops.length > 0 && (
-                  <button className="arrow-btn" onClick={nextTop} disabled={topLocked} aria-label="next top">
-                    <Chevron direction="right" />
-                  </button>
-                )}
-              </div>
-              {currentTop && <p className="piece-name">{currentTop.name}</p>}
-              <button className="lock-btn" onClick={() => setTopLocked(!topLocked)}>
-                {topLocked ? "🔒 kept" : "🔓 keep this"}
-              </button>
-              {tops.length === 0 && (
-                <p className="empty-msg">add a top in <Link to="/">your closet</Link> first</p>
-              )}
-            </div>
-
-            <div className={bottomLocked ? "piece locked" : "piece"}>
-              <span className="piece-label">BOTTOM</span>
-              <div className="carousel-wrap">
-                {bottoms.length > 0 && (
-                  <button className="arrow-btn" onClick={prevBottom} disabled={bottomLocked} aria-label="previous bottom">
-                    <Chevron direction="left" />
-                  </button>
-                )}
-                <Carousel items={bottoms} index={bottomIndex} />
-                {bottoms.length > 0 && (
-                  <button className="arrow-btn" onClick={nextBottom} disabled={bottomLocked} aria-label="next bottom">
-                    <Chevron direction="right" />
-                  </button>
-                )}
-              </div>
-              {currentBottom && <p className="piece-name">{currentBottom.name}</p>}
-              <button className="lock-btn" onClick={() => setBottomLocked(!bottomLocked)}>
-                {bottomLocked ? "🔒 kept" : "🔓 keep this"}
-              </button>
-              {bottoms.length === 0 && (
-                <p className="empty-msg">add a bottom in <Link to="/">your closet</Link> first</p>
-              )}
-            </div>
+        {loadError && (
+          <div className="shuffle-empty">
+            <p className="shuffle-error">{loadError}</p>
+            <button className="lock-btn" onClick={loadItems}>try again</button>
           </div>
+        )}
 
-          <div className="actions">
-            {tops.length > 0 && bottoms.length > 0 && (
-              <button className="surprise-btn" onClick={surprise} disabled={topLocked && bottomLocked}>
-                Surprise me ✦
-              </button>
-            )}
-            {currentTop && currentBottom && (
-              <div className="save-form">
-                <input
-                  className="save-input"
-                  type="text"
-                  maxLength={50}
-                  placeholder="name this look (optional)"
-                  value={lookName}
-                  onChange={(e) => setLookName(e.target.value)}
-                  disabled={saving || saved}
-                />
-                <select
-                  className="save-input"
-                  value={occasion}
-                  onChange={(e) => setOccasion(e.target.value)}
-                  disabled={saving || saved}
-                >
-                  <option value="">occasion (optional)</option>
-                  {OCCASIONS.map((o) => (
-                    <option key={o} value={o}>{o}</option>
-                  ))}
-                </select>
-                <button className="save-btn" onClick={saveLook} disabled={saving || saved}>
-                  {saved ? "Saved ♡" : "Save this look ♡"}
-                </button>
+        {!loadingItems && !loadError && (
+          <>
+            <section className="stage" aria-label="Outfit rack">
+              <article className={topLocked ? "piece locked" : "piece"}>
+                <div className="piece-top">
+                  <span className="piece-label">01 · TOP</span>
+                  <span className="piece-counter">
+                    {tops.length ? `${topIndex + 1} / ${tops.length}` : "0 / 0"}
+                  </span>
+                </div>
+
+                <div className="carousel-wrap">
+                  {tops.length > 0 && (
+                    <button
+                      className="arrow-btn"
+                      onClick={prevTop}
+                      disabled={topLocked}
+                      aria-label="previous top"
+                    >
+                      <Chevron direction="left" />
+                    </button>
+                  )}
+
+                  <div className="carousel-frame">
+                    <Carousel items={tops} index={topIndex} />
+                  </div>
+
+                  {tops.length > 0 && (
+                    <button
+                      className="arrow-btn"
+                      onClick={nextTop}
+                      disabled={topLocked}
+                      aria-label="next top"
+                    >
+                      <Chevron direction="right" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="piece-footer">
+                  {currentTop ? (
+                    <p className="piece-name">{currentTop.name}</p>
+                  ) : (
+                    <p className="empty-msg">
+                      add a top in <Link to="/">your closet</Link> first
+                    </p>
+                  )}
+
+                  <button
+                    className={topLocked ? "lock-btn is-locked" : "lock-btn"}
+                    onClick={() => setTopLocked(!topLocked)}
+                  >
+                    {topLocked ? "🔒 Kept" : "🔓 Keep this"}
+                  </button>
+                </div>
+              </article>
+
+              <article className={bottomLocked ? "piece locked" : "piece"}>
+                <div className="piece-top">
+                  <span className="piece-label">02 · BOTTOM</span>
+                  <span className="piece-counter">
+                    {bottoms.length ? `${bottomIndex + 1} / ${bottoms.length}` : "0 / 0"}
+                  </span>
+                </div>
+
+                <div className="carousel-wrap">
+                  {bottoms.length > 0 && (
+                    <button
+                      className="arrow-btn"
+                      onClick={prevBottom}
+                      disabled={bottomLocked}
+                      aria-label="previous bottom"
+                    >
+                      <Chevron direction="left" />
+                    </button>
+                  )}
+
+                  <div className="carousel-frame">
+                    <Carousel items={bottoms} index={bottomIndex} />
+                  </div>
+
+                  {bottoms.length > 0 && (
+                    <button
+                      className="arrow-btn"
+                      onClick={nextBottom}
+                      disabled={bottomLocked}
+                      aria-label="next bottom"
+                    >
+                      <Chevron direction="right" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="piece-footer">
+                  {currentBottom ? (
+                    <p className="piece-name">{currentBottom.name}</p>
+                  ) : (
+                    <p className="empty-msg">
+                      add a bottom in <Link to="/">your closet</Link> first
+                    </p>
+                  )}
+
+                  <button
+                    className={bottomLocked ? "lock-btn is-locked" : "lock-btn"}
+                    onClick={() => setBottomLocked(!bottomLocked)}
+                  >
+                    {bottomLocked ? "🔒 Kept" : "🔓 Keep this"}
+                  </button>
+                </div>
+              </article>
+            </section>
+
+            <section className="actions" aria-label="Outfit actions">
+              <div className="actions-bar">
+                {tops.length > 0 && bottoms.length > 0 && (
+                  <button
+                    className="surprise-btn"
+                    onClick={surprise}
+                    disabled={topLocked && bottomLocked}
+                  >
+                    ✦ Surprise me
+                  </button>
+                )}
+
+                {currentTop && currentBottom && (
+                  <div className="save-form">
+                    <input
+                      className="save-input"
+                      type="text"
+                      maxLength={50}
+                      placeholder="name this look (optional)"
+                      value={lookName}
+                      onChange={(e) => setLookName(e.target.value)}
+                      disabled={saving || saved}
+                    />
+                    <select
+                      className="save-input save-select"
+                      value={occasion}
+                      onChange={(e) => setOccasion(e.target.value)}
+                      disabled={saving || saved}
+                    >
+                      <option value="">occasion (optional)</option>
+                      {OCCASIONS.map((o) => (
+                        <option key={o} value={o}>{o}</option>
+                      ))}
+                    </select>
+                    <button
+                      className="save-btn"
+                      onClick={saveLook}
+                      disabled={saving || saved}
+                    >
+                      {saving ? "Saving..." : saved ? "Saved ♡" : "Save this look ♡"}
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-            {message && <p className="save-message">{message}</p>}
-            <p className="hint">tap "keep this" on a piece to hold it while you shuffle</p>
-          </div>
-        </>
-      )}
+
+              {message && (
+                <p className={saved ? "save-message is-ok" : "save-message"} role="status">
+                  {message}
+                </p>
+              )}
+              <p className="hint">
+                Tap “Keep this” on a piece to hold it in place while you shuffle.
+              </p>
+            </section>
+          </>
+        )}
+      </div>
     </div>
   )
 }
