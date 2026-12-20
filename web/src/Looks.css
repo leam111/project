@@ -87,7 +87,6 @@
 }
 
 .look-delete {
-  margin-top: auto;
   padding: 4px 14px;
   background: none;
   color: var(--espresso);
@@ -113,4 +112,25 @@
   width: 90px;
   height: 90px;
   object-fit: contain;
+}
+
+
+.look-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.look-edit {
+  padding: 4px 14px;
+  background: none;
+  color: var(--espresso);
+  border: 2px solid var(--espresso);
+  border-radius: 999px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.look-edit:hover {
+  background: #d9c7ff;
 }

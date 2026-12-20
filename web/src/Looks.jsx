@@ -2,12 +2,17 @@ import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Looks.css"
 import { API_URL } from "./api"
+import { OCCASIONS } from "./occasions"
 import ConfirmModal from "./ConfirmModal"
 
 const Looks = ({ session }) => {
   const [looks, setLooks] = useState([])
   const [loading, setLoading] = useState(true)
   const [lookToDelete, setLookToDelete] = useState(null)
+  const [lookToEdit, setLookToEdit] = useState(null)
+  const [editName, setEditName] = useState("")
+  const [editOccasion, setEditOccasion] = useState("")
+  const [editError, setEditError] = useState("")
 
   const loadLooks = async () => {
     try {
@@ -47,6 +52,43 @@ const Looks = ({ session }) => {
     }
   }
 
+  const openEdit = (look) => {
+    setLookToEdit(look)
+    setEditName(look.name || "")
+    setEditOccasion(look.occasion || "")
+    setEditError("")
+  }
+
+  const saveEdit = async () => {
+    const id = lookToEdit.id
+    try {
+      const response = await fetch(`${API_URL}/outfits/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          name: editName,
+          occasion: editOccasion,
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        setEditError(data.detail)
+        return
+      }
+      setLooks(
+        looks.map((look) =>
+          look.id === id ? { ...look, name: data.name, occasion: data.occasion } : look
+        )
+      )
+      setLookToEdit(null)
+    } catch (error) {
+      setEditError("could not reach the server, please try again")
+    }
+  }
+
   useEffect(() => {
     if (session) loadLooks()
   }, [session])
@@ -64,19 +106,24 @@ const Looks = ({ session }) => {
 
       <div className="looks-grid">
         {looks.map((look) => (
-           <div key={look.id} className="look-card">
+          <div key={look.id} className="look-card">
             <img src={look.top.url} alt={look.top.name} />
             <img src={look.bottom.url} alt={look.bottom.name} />
-<p className="look-title" title={look.name || ""}>
-                {look.name || `${look.top.name} + ${look.bottom.name}`}
+            <p className="look-title" title={look.name || ""}>
+              {look.name || `${look.top.name} + ${look.bottom.name}`}
             </p>
             {look.occasion && <span className="look-tag">{look.occasion}</span>}
             {look.name && (
               <p className="look-names">{look.top.name} + {look.bottom.name}</p>
             )}
-            <button className="look-delete" onClick={() => setLookToDelete(look)}>
-              delete
-            </button>
+            <div className="look-actions">
+              <button className="look-edit" onClick={() => openEdit(look)}>
+                edit
+              </button>
+              <button className="look-delete" onClick={() => setLookToDelete(look)}>
+                delete
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -93,6 +140,46 @@ const Looks = ({ session }) => {
           <div className="modal-pieces">
             <img src={lookToDelete.top.url} alt={lookToDelete.top.name} />
             <img src={lookToDelete.bottom.url} alt={lookToDelete.bottom.name} />
+          </div>
+        </ConfirmModal>
+      )}
+
+      {lookToEdit && (
+        <ConfirmModal
+          variant="primary"
+          title="Edit this look"
+          text="Change the name or the occasion. The pieces stay the same."
+          confirmLabel="save"
+          cancelLabel="cancel"
+          onConfirm={saveEdit}
+          onCancel={() => setLookToEdit(null)}
+          body={
+            <>
+              <input
+                className="confirm-input"
+                type="text"
+                maxLength={50}
+                placeholder="name (optional)"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+              />
+              <select
+                className="confirm-input"
+                value={editOccasion}
+                onChange={(e) => setEditOccasion(e.target.value)}
+              >
+                <option value="">occasion (optional)</option>
+                {OCCASIONS.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+              {editError && <p className="confirm-error">{editError}</p>}
+            </>
+          }
+        >
+          <div className="modal-pieces">
+            <img src={lookToEdit.top.url} alt={lookToEdit.top.name} />
+            <img src={lookToEdit.bottom.url} alt={lookToEdit.bottom.name} />
           </div>
         </ConfirmModal>
       )}

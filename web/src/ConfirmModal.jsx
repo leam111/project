@@ -7,14 +7,20 @@ const ConfirmModal = ({
   cancelLabel,
   onConfirm,
   onCancel,
+  variant,
+  body,
   children,
 }) => {
   return (
     <div className="confirm-backdrop" onClick={onCancel}>
-      <div className="confirm-box" onClick={(e) => e.stopPropagation()}>
+      <div
+        className={variant === "primary" ? "confirm-box primary" : "confirm-box"}
+        onClick={(e) => e.stopPropagation()}
+      >
         {children}
         <h2 className="confirm-title">{title}</h2>
         <p className="confirm-text">{text}</p>
+        {body && <div className="confirm-body">{body}</div>}
         <div className="confirm-actions">
           <button className="confirm-cancel" onClick={onCancel}>
             {cancelLabel}

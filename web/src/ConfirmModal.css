@@ -63,3 +63,43 @@
   background: var(--espresso);
   color: #fff;
 }
+
+.confirm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.confirm-input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 16px;
+  font-size: 1rem;
+  color: var(--espresso);
+  background: #fff8e7;
+  border: 3px solid var(--espresso);
+  border-radius: 999px;
+}
+
+.confirm-input:focus {
+  outline: none;
+  border-color: var(--pink);
+}
+
+.confirm-error {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #b3005f;
+}
+
+.confirm-box.primary .confirm-ok {
+  background: var(--pink);
+  color: #fff;
+}
+
+.confirm-box.primary .confirm-cancel {
+  background: none;
+  color: var(--espresso);
+}
