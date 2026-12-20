@@ -168,7 +168,8 @@ const Closet = ({ session }) => {
     <h1>welcome to my closet frontenddd</h1>
     <button onClick={() => supabase.auth.signOut()}>Logout</button>
     <Link to="/shuffle">shuffle my outfits</Link>
-
+    {" · "}
+    <Link to="/settings">settings</Link>
     <p>Name:</p>
     <input type="text" value={name} onChange={(e) => setName(e.target.value)} />
 
