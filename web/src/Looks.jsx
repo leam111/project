@@ -64,10 +64,16 @@ const Looks = ({ session }) => {
 
       <div className="looks-grid">
         {looks.map((look) => (
-          <div key={look.id} className="look-card">
+           <div key={look.id} className="look-card">
             <img src={look.top.url} alt={look.top.name} />
             <img src={look.bottom.url} alt={look.bottom.name} />
-            <p className="look-names">{look.top.name} + {look.bottom.name}</p>
+<p className="look-title" title={look.name || ""}>
+                {look.name || `${look.top.name} + ${look.bottom.name}`}
+            </p>
+            {look.occasion && <span className="look-tag">{look.occasion}</span>}
+            {look.name && (
+              <p className="look-names">{look.top.name} + {look.bottom.name}</p>
+            )}
             <button className="look-delete" onClick={() => setLookToDelete(look)}>
               delete
             </button>

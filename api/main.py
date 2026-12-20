@@ -5,6 +5,7 @@ from PIL import Image,UnidentifiedImageError,ImageStat,ImageFilter
 from rembg import remove , new_session
 import uuid
 from pydantic import BaseModel
+from typing import Optional
 
 session = new_session("silueta")
 
@@ -35,6 +36,35 @@ app.add_middleware(
 class OutfitIn(BaseModel):
     top_id:int
     bottom_id:int
+    name:Optional[str]=None
+    occasion:Optional[str]=None
+
+
+
+class OutfitUpdate(BaseModel):
+    name:Optional[str]=None
+    occasion:Optional[str]=None
+
+
+OCCASIONS=["casual","work","party","date night","travel","formal","business casual"]
+
+
+
+def clean_name_and_occasion(name,occasion):
+    if name is not None:
+        name = name.strip()
+        if name =="":
+            name=None
+        elif len(name)>50:
+            raise HTTPException(status_code=400,detail="name must be 50 character or less")
+
+    if occasion=="":
+        occasion=None
+
+    if occasion is not None and occasion not in OCCASIONS:
+        raise HTTPException(status_code=400,detail="unknown occasion")   
+    return name,occasion 
+
 
 
 
@@ -86,6 +116,10 @@ async def uploadpic(file: UploadFile = File(...)):
         "content_type": file.content_type,
         "size_bytes": len(contents),
     }
+
+
+
+
 
 
 
@@ -149,6 +183,8 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
 
 @app.post("/outfits")
 async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
+    name, occasion = clean_name_and_occasion(outfit.name, outfit.occasion)
+
     top_result = (
         supabase.table("closet")
         .select("*")
@@ -192,6 +228,8 @@ async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
             "user_id": user.id,
             "top_id": outfit.top_id,
             "bottom_id": outfit.bottom_id,
+            "name": name,
+            "occasion": occasion,
         })
         .execute()
     )
@@ -200,27 +238,35 @@ async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
 
 @app.get("/outfits")
 async def get_outfits(user=Depends(get_current_user)):
-    outfit_result=(
-        supabase.table("outfits").select("*").eq("user_id",user.id).order("created_at",desc=True).execute()
+    outfits_result = (
+        supabase.table("outfits")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", desc=True)
+        .execute()
     )
-    closet_result=(
-        supabase.table("closet").select("*").eq("user_id",user.id).execute()
+    closet_result = (
+        supabase.table("closet")
+        .select("*")
+        .eq("user_id", user.id)
+        .execute()
     )
-    items_by_id={}
+
+    items_by_id = {}
     for item in closet_result.data:
-        item["url"]=supabase.storage.from_("cutouts").get_public_url(item["image_path"])
-        items_by_id[item["id"]]=item
+        item["url"] = supabase.storage.from_("cutouts").get_public_url(item["image_path"])
+        items_by_id[item["id"]] = item
 
-
-    looks=[] 
-    for outfit in outfit_result.data:
+    looks = []
+    for outfit in outfits_result.data:
         looks.append({
-            "id":outfit["id"],
-            "top":items_by_id[outfit["top_id"]],
-            "bottom":items_by_id[outfit["bottom_id"]]
+            "id": outfit["id"],
+            "name": outfit["name"],
+            "occasion": outfit["occasion"],
+            "top": items_by_id[outfit["top_id"]],
+            "bottom": items_by_id[outfit["bottom_id"]],
         })
     return looks
-
 
 
 
@@ -254,3 +300,21 @@ async def delete_item(item_id:int,user=Depends(get_current_user)):
         print(f"could not delete the file {image_path} from the bucket")
 
     return{"deleted":item_id}    
+
+
+
+
+@app.patch("/outfits/{outfit_id}")
+async def update_outfit(outfit_id: int, update: OutfitUpdate, user=Depends(get_current_user)):
+    name, occasion = clean_name_and_occasion(update.name, update.occasion)
+
+    result = (
+        supabase.table("outfits")
+        .update({"name": name, "occasion": occasion})
+        .eq("id", outfit_id)
+        .eq("user_id", user.id)
+        .execute()
+    )
+    if len(result.data) == 0:
+        raise HTTPException(status_code=404, detail="look not found")
+    return result.data[0]

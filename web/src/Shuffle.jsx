@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import "./Shuffle.css"
 import { API_URL } from "./api"
 import Carousel from "./Carousel"
+import { OCCASIONS } from "./occasions"
 
 const Chevron = ({ direction }) => (
   <svg
@@ -21,7 +22,6 @@ const Chevron = ({ direction }) => (
 )
 
 
-
 const Shuffle = ({ session }) => {
   const [items, setItems] = useState([])
   const [topIndex, setTopIndex] = useState(0)
@@ -31,6 +31,8 @@ const Shuffle = ({ session }) => {
   const [message, setMessage] = useState("")
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const[lookName,setLookName]=useState("")
+  const[occasion,setOccasion]=useState("")
 
   const tops = items.filter(item => item.category === "top")
   const bottoms = items.filter(item => item.category === "bottom")
@@ -53,9 +55,11 @@ const Shuffle = ({ session }) => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({
+               body: JSON.stringify({
           top_id: currentTop.id,
           bottom_id: currentBottom.id,
+          name: lookName,
+          occasion: occasion,
         }),
       })
       const data = await response.json()
@@ -75,9 +79,11 @@ const Shuffle = ({ session }) => {
     }
   }
 
-  useEffect(() => {
+   useEffect(() => {
     setMessage("")
     setSaved(false)
+    setLookName("")
+    setOccasion("")
   }, [topIndex, bottomIndex])
 
   const loadItems = () => {
@@ -159,10 +165,32 @@ const Shuffle = ({ session }) => {
             Surprise me ✦
           </button>
         )}
-        {currentTop && currentBottom && (
-          <button className="save-btn" onClick={saveLook} disabled={saving || saved}>
-            {saved ? "Saved ♡" : "Save this look ♡"}
-          </button>
+                {currentTop && currentBottom && (
+          <div className="save-form">
+            <input
+              className="save-input"
+              type="text"
+              maxLength={50}
+              placeholder="name this look (optional)"
+              value={lookName}
+              onChange={(e) => setLookName(e.target.value)}
+              disabled={saving || saved}
+            />
+            <select
+              className="save-input"
+              value={occasion}
+              onChange={(e) => setOccasion(e.target.value)}
+              disabled={saving || saved}
+            >
+              <option value="">occasion (optional)</option>
+              {OCCASIONS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+            <button className="save-btn" onClick={saveLook} disabled={saving || saved}>
+              {saved ? "Saved ♡" : "Save this look ♡"}
+            </button>
+          </div>
         )}
         {message && <p className="save-message">{message}</p>}
         <p className="hint">tap "keep this" on a piece to hold it while you shuffle</p>

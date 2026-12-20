@@ -22,6 +22,11 @@
   margin: 12px 0 24px;
 }
 
+.looks-empty {
+  margin-top: 60px;
+  text-align: center;
+}
+
 .looks-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -46,13 +51,43 @@
   object-fit: contain;
 }
 
+.look-title {
+  max-width: 100%;
+  margin: 6px 0 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.look-tag {
+  padding: 2px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #d9c7ff;
+  border: 2px solid var(--espresso);
+  border-radius: 999px;
+}
+
 .look-names {
+  max-width: 100%;
   margin: 4px 0;
   font-size: 0.85rem;
   text-align: center;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .look-delete {
+  margin-top: auto;
   padding: 4px 14px;
   background: none;
   color: var(--espresso);
@@ -66,11 +101,6 @@
   background: var(--pink);
   color: #fff;
   border-color: var(--pink-dark);
-}
-
-.looks-empty {
-  margin-top: 60px;
-  text-align: center;
 }
 
 .modal-pieces {
