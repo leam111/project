@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { NavLink, useNavigate } from "react-router-dom"
+import { useEffect, useState } from "react"
+import { NavLink, useLocation, useNavigate } from "react-router-dom"
 import { supabase } from "./supabaseClient"
 import "./AtelierNav.css"
 
@@ -12,12 +12,28 @@ const NAV_ITEMS = [
 
 const AtelierNav = ({ session }) => {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [signingOut, setSigningOut] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMenuOpen(false)
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [menuOpen])
 
   if (!session) return null
 
   const handleLogout = async () => {
     setSigningOut(true)
+    setMenuOpen(false)
     try {
       await supabase.auth.signOut()
       navigate("/login", { replace: true })
@@ -34,7 +50,7 @@ const AtelierNav = ({ session }) => {
           <span className="atelier-brand-text">Atelier</span>
         </NavLink>
 
-        <nav className="atelier-nav-links" aria-label="Primary navigation">
+        <nav className="atelier-nav-links atelier-nav-desktop" aria-label="Primary navigation">
           {NAV_ITEMS.map(({ to, label, end }) => (
             <NavLink
               key={to}
@@ -57,7 +73,61 @@ const AtelierNav = ({ session }) => {
             {signingOut ? "..." : "Logout"}
           </button>
         </nav>
+
+        <button
+          type="button"
+          className={menuOpen ? "atelier-burger is-open" : "atelier-burger"}
+          aria-expanded={menuOpen}
+          aria-controls="atelier-mobile-drawer"
+          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          <span className="atelier-burger-lines" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </button>
       </div>
+
+      {menuOpen && (
+        <div
+          className="atelier-drawer-backdrop"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <nav
+        id="atelier-mobile-drawer"
+        className={menuOpen ? "atelier-mobile-drawer is-open" : "atelier-mobile-drawer"}
+        aria-label="Mobile navigation"
+      >
+        <div className="atelier-mobile-links">
+          {NAV_ITEMS.map(({ to, label, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              onClick={() => setMenuOpen(false)}
+              className={({ isActive }) =>
+                isActive ? "atelier-mobile-link is-active" : "atelier-mobile-link"
+              }
+            >
+              {label}
+            </NavLink>
+          ))}
+
+          <button
+            type="button"
+            className="atelier-mobile-logout"
+            onClick={handleLogout}
+            disabled={signingOut}
+          >
+            {signingOut ? "Signing out..." : "Logout"}
+          </button>
+        </div>
+      </nav>
     </header>
   )
 }
