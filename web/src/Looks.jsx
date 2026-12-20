@@ -13,6 +13,7 @@ const Looks = ({ session }) => {
   const [editName, setEditName] = useState("")
   const [editOccasion, setEditOccasion] = useState("")
   const [editError, setEditError] = useState("")
+  const [occasionFilter, setOccasionFilter] = useState("all")
 
   const loadLooks = async () => {
     try {
@@ -93,6 +94,10 @@ const Looks = ({ session }) => {
     if (session) loadLooks()
   }, [session])
 
+  const visibleLooks = looks.filter(
+    (look) => occasionFilter === "all" || look.occasion === occasionFilter
+  )
+
   return (
     <div className="looks-page">
       <Link to="/shuffle" className="looks-back">← back to shuffle</Link>
@@ -104,8 +109,32 @@ const Looks = ({ session }) => {
         <p className="looks-empty">no saved looks yet, go shuffle and save one!</p>
       )}
 
+      {looks.length > 0 && (
+        <div className="filter-bar">
+          <p className="filter-label">Filter by occasion</p>
+          <div className="filter-pills">
+            {["all", ...OCCASIONS].map((occasion) => (
+              <button
+                key={occasion}
+                className={occasionFilter === occasion ? "filter-pill active" : "filter-pill"}
+                onClick={() => setOccasionFilter(occasion)}
+              >
+                {occasion}
+              </button>
+            ))}
+          </div>
+          <p className="filter-count">
+            Showing {visibleLooks.length} of {looks.length} looks
+          </p>
+        </div>
+      )}
+
+      {looks.length > 0 && visibleLooks.length === 0 && (
+        <p>no looks for this occasion yet</p>
+      )}
+
       <div className="looks-grid">
-        {looks.map((look) => (
+        {visibleLooks.map((look) => (
           <div key={look.id} className="look-card">
             <img src={look.top.url} alt={look.top.name} />
             <img src={look.bottom.url} alt={look.bottom.name} />
