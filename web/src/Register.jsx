@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { supabase } from "./supabaseClient"
 import { Link } from "react-router-dom"
+import AuthLayout from "./AuthLayout"
 
 const rules = [
   { label: "at least 8 characters", test: (p) => p.length >= 8 },
@@ -14,7 +15,10 @@ const Register = () => {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState("")
+  const [done, setDone] = useState(false)
+  const [loading, setLoading] = useState(false)
 
   const checkEmail = (email) => {
     const cleaned = email.trim().toLowerCase()
@@ -30,7 +34,10 @@ const Register = () => {
     return null
   }
 
-  const handleRegister = async () => {
+  const handleRegister = async (e) => {
+    e.preventDefault()
+    setDone(false)
+
     const emailProblem = checkEmail(email)
     if (emailProblem) {
       setMessage(emailProblem)
@@ -43,40 +50,107 @@ const Register = () => {
       return
     }
 
+    setLoading(true)
+    setMessage("")
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
         password: password
       })
       if (error) {
         setMessage(error.message)
       } else {
+        setDone(true)
         setMessage("account created!")
       }
     } catch (err) {
-      setMessage("could not reach the server , pls try again")
+      setMessage("could not reach the server, please try again")
+    } finally {
+      setLoading(false)
     }
   }
 
-  return (<>
-    <input type="email" value={email} placeholder="enter your email" onChange={(e) => setEmail(e.target.value)} />
-    <input type="password" value={password} placeholder="enter your password" onChange={(e) => setPassword(e.target.value)} />
-    <input type="password" value={confirm} placeholder="re-enter your password" onChange={(e) => setConfirm(e.target.value)} />
+  const passwordsMatch = password !== "" && password === confirm
 
-    <ul style={{ listStyle: "none", padding: 0 }}>
-      {rules.map((rule) => (
-        <li key={rule.label} style={{ color: rule.test(password) ? "green" : "red" }}>
-          {rule.test(password) ? "✓" : "✗"} {rule.label}
-        </li>
-      ))}
-      <li style={{ color: password !== "" && password === confirm ? "green" : "red" }}>
-        {password !== "" && password === confirm ? "✓" : "✗"} passwords match
-      </li>
-    </ul>
+  return (
+    <AuthLayout
+      windowTitle="NEW-ACCOUNT.EXE"
+      heading="Create your closet"
+      subheading="upload, shuffle, save your looks."
+    >
+      <form className="auth-form" onSubmit={handleRegister}>
+        <div className="field">
+          <label className="field-label" htmlFor="register-email">Email</label>
+          <input
+            id="register-email"
+            className="input"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
 
-    <button onClick={handleRegister}>Sign Up</button>
-    <Link to="/login">already have an account? log in</Link>
-    <p>{message}</p>
-  </>)
+        <div className="field">
+          <label className="field-label" htmlFor="register-password">Password</label>
+          <div className="password-row">
+            <input
+              id="register-password"
+              className="input"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="choose a password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-small"
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? "hide" : "show"}
+            </button>
+          </div>
+        </div>
+
+        <div className="field">
+          <label className="field-label" htmlFor="register-confirm">Confirm password</label>
+          <input
+            id="register-confirm"
+            className="input"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="type it again"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </div>
+
+        <ul className="rules">
+          {rules.map((rule) => (
+            <li key={rule.label} className={rule.test(password) ? "rule-ok" : "rule-bad"}>
+              {rule.test(password) ? "✓" : "✗"} {rule.label}
+            </li>
+          ))}
+          <li className={passwordsMatch ? "rule-ok" : "rule-bad"}>
+            {passwordsMatch ? "✓" : "✗"} passwords match
+          </li>
+        </ul>
+
+        <p className={done ? "auth-message ok" : "auth-message"} role="alert">{message}</p>
+
+        <button className="btn btn-primary auth-submit" type="submit" disabled={loading}>
+          {loading ? "creating..." : "sign up ✦"}
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        already have an account? <Link to="/login">log in</Link>
+      </p>
+    </AuthLayout>
+  )
 }
+
 export default Register
