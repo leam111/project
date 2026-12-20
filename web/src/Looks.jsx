@@ -14,6 +14,11 @@ const Looks = ({ session }) => {
   const [editOccasion, setEditOccasion] = useState("")
   const [editError, setEditError] = useState("")
   const [occasionFilter, setOccasionFilter] = useState("all")
+  const [loadError, setLoadError] = useState("")
+  const [actionError, setActionError] = useState("")
+
+
+
 
   const loadLooks = async () => {
     try {
@@ -23,12 +28,14 @@ const Looks = ({ session }) => {
         },
       })
       if (!response.ok) {
+        setLoadError("could not load your looks, please try again")
         return
       }
       const data = await response.json()
       setLooks(data)
+      setLoadError("")
     } catch (error) {
-      console.log(error)
+      setLoadError("could not reach the server, please try again")
     } finally {
       setLoading(false)
     }
@@ -37,6 +44,7 @@ const Looks = ({ session }) => {
   const confirmDelete = async () => {
     const id = lookToDelete.id
     setLookToDelete(null)
+    setActionError("")
     try {
       const response = await fetch(`${API_URL}/outfits/${id}`, {
         method: "DELETE",
@@ -45,11 +53,12 @@ const Looks = ({ session }) => {
         },
       })
       if (!response.ok) {
+        setActionError("could not remove this look, please try again")
         return
       }
       setLooks(looks.filter((look) => look.id !== id))
     } catch (error) {
-      console.log(error)
+      setActionError("could not reach the server, please try again")
     }
   }
 
@@ -103,11 +112,20 @@ const Looks = ({ session }) => {
       <Link to="/shuffle" className="looks-back">← back to shuffle</Link>
       <h1 className="looks-title">My looks ♡</h1>
 
-      {loading && <p>loading...</p>}
+      {loading && <p>loading your looks...</p>}
 
-      {!loading && looks.length === 0 && (
+      {loadError && (
+        <div className="looks-empty">
+          <p>{loadError}</p>
+          <button className="look-edit" onClick={loadLooks}>try again</button>
+        </div>
+      )}
+
+      {!loading && !loadError && looks.length === 0 && (
         <p className="looks-empty">no saved looks yet, go shuffle and save one!</p>
       )}
+
+      {actionError && <p className="confirm-error">{actionError}</p>}
 
       {looks.length > 0 && (
         <div className="filter-bar">
