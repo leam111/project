@@ -7,6 +7,7 @@ import uuid
 from pydantic import BaseModel
 from typing import Optional
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+import re
 
 session = new_session("silueta")
 
@@ -48,8 +49,31 @@ class OutfitUpdate(BaseModel):
 
 
 OCCASIONS=["casual","work","party","date night","travel","formal","business casual"]
-COLORS = ["black", "white", "grey", "beige", "brown", "red", "pink", "orange", "yellow", "green", "blue", "purple", "multicolor"]
+COLOR_HEX = {
+    "black": "#222222",
+    "white": "#ffffff",
+    "grey": "#9e9e9e",
+    "beige": "#d9c3a0",
+    "cream": "#fff5dc",
+    "brown": "#7b4f2c",
+    "burgundy": "#800020",
+    "red": "#d32f2f",
+    "coral": "#ff7f6e",
+    "pink": "#f48fb1",
+    "orange": "#fb8c00",
+    "mustard": "#d4a017",
+    "yellow": "#fdd835",
+    "olive": "#708238",
+    "green": "#43a047",
+    "teal": "#167c7c",
+    "turquoise": "#26c6c6",
+    "blue": "#1e88e5",
+    "navy": "#1f2a5c",
+    "lavender": "#b79ee6",
+    "purple": "#8e24aa",
+}
 
+COLORS = list(COLOR_HEX.keys()) + ["multicolor"]
 
 def clean_color(color):
     if color is None:
@@ -63,12 +87,49 @@ def clean_color(color):
 
 
 
+HEX_PATTERN = re.compile(r"^#[0-9a-f]{6}$")
 
+
+def clean_color_hex(color_hex):
+    if color_hex is None:
+        return None
+    color_hex = color_hex.strip().lower()
+    if color_hex == "":
+        return None
+    if not HEX_PATTERN.match(color_hex):
+        raise HTTPException(status_code=400, detail="invalid color")
+    return color_hex
+
+
+def hex_to_rgb(color_hex):
+    return tuple(int(color_hex[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def nearest_color_name(color_hex):
+    r, g, b = hex_to_rgb(color_hex)
+    best_name = None
+    best_distance = None
+    for name, reference in COLOR_HEX.items():
+        rr, rg, rb = hex_to_rgb(reference)
+        distance = (r - rr) ** 2 + (g - rg) ** 2 + (b - rb) ** 2
+        if best_distance is None or distance < best_distance:
+            best_name = name
+            best_distance = distance
+    return best_name
+
+
+def resolve_color(color, color_hex):
+    color_hex = clean_color_hex(color_hex)
+    color = clean_color(color)
+    if color_hex is not None and color != "multicolor":
+        color = nearest_color_name(color_hex)
+    return color, color_hex
 
 
 class ItemUpdate(BaseModel):
     name:str
     color:Optional[str]=None
+    color_hex:Optional[str]=None
 
 
 
@@ -179,7 +240,7 @@ def check_quality(photo):
 
 
 @app.post("/cutout")
-async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...),user=Depends(get_current_user),color:str=Form("")):
+async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...), color: str = Form(""), color_hex: str = Form(""), user=Depends(get_current_user)):  
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="please upload a jpg,png or webp photo")
     contents = await file.read()
@@ -201,7 +262,7 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     if name == "" or len(name) > 50:
         raise HTTPException(status_code=400, detail="name cannot be empty")
 
-    color=clean_color(color)
+    color, color_hex = resolve_color(color, color_hex)
     result = remove(photo, session=session)
     buffer = BytesIO()
     result.save(buffer, format="PNG")
@@ -209,8 +270,8 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     path = f"{file_id}.png"
     supabase.storage.from_("cutouts").upload(path, buffer.getvalue(), {"content-type": "image/png"})
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
-    supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id, "color": color}).execute()
-    return {"url": public_url, "name": name, "category": category, "color": color}
+    supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id, "color": color, "color_hex": color_hex}).execute()
+    return {"url": public_url, "name": name, "category": category, "color": color, "color_hex": color_hex}
 
 @app.post("/outfits")
 async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
@@ -337,11 +398,11 @@ async def update_item(item_id: int, update: ItemUpdate, user=Depends(get_current
     name = update.name.strip()
     if name == "" or len(name) > 50:
         raise HTTPException(status_code=400, detail="name must be between 1 and 50 characters")
-    color = clean_color(update.color)
+    color, color_hex = resolve_color(update.color, update.color_hex)
 
     result = (
         supabase.table("closet")
-        .update({"name": name, "color": color})
+        .update({"name": name, "color": color, "color_hex": color_hex})
         .eq("id", item_id)
         .eq("user_id", user.id)
         .execute()
@@ -349,7 +410,6 @@ async def update_item(item_id: int, update: ItemUpdate, user=Depends(get_current
     if len(result.data) == 0:
         raise HTTPException(status_code=404, detail="item not found")
     return result.data[0]
-
 
 @app.patch("/outfits/{outfit_id}")
 async def update_outfit(outfit_id: int, update: OutfitUpdate, user=Depends(get_current_user)):
