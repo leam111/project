@@ -49,6 +49,10 @@ class OutfitUpdate(BaseModel):
 OCCASIONS=["casual","work","party","date night","travel","formal","business casual"]
 
 
+class ItemUpdate(BaseModel):
+    name:str
+
+
 
 def clean_name_and_occasion(name,occasion):
     if name is not None:
@@ -127,8 +131,13 @@ async def uploadpic(file: UploadFile = File(...)):
 
 @app.get("/getAll")
 async def getAll(user=Depends(get_current_user)):
-    result = supabase.table("closet").select("*").eq("user_id", user.id).execute()
-
+    result = (
+        supabase.table("closet")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("id")
+        .execute()
+    )
     for item in result.data:
         item["url"] = supabase.storage.from_("cutouts").get_public_url(item["image_path"])
     return result.data
@@ -301,7 +310,22 @@ async def delete_item(item_id:int,user=Depends(get_current_user)):
 
     return{"deleted":item_id}    
 
+@app.patch("/closet/{item_id}")
+async def update_item(item_id: int, update: ItemUpdate, user=Depends(get_current_user)):
+    name = update.name.strip()
+    if name == "" or len(name) > 50:
+        raise HTTPException(status_code=400, detail="name must be between 1 and 50 characters")
 
+    result = (
+        supabase.table("closet")
+        .update({"name": name})
+        .eq("id", item_id)
+        .eq("user_id", user.id)
+        .execute()
+    )
+    if len(result.data) == 0:
+        raise HTTPException(status_code=404, detail="item not found")
+    return result.data[0]
 
 
 @app.patch("/outfits/{outfit_id}")

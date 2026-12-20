@@ -13,6 +13,9 @@ const Closet = ({ session }) => {
   const [items, setItems] = useState([])
   const [uploading, setUploading] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
+  const [itemToEdit, setItemToEdit] = useState(null)
+  const [editName, setEditName] = useState("")
+  const [editError, setEditError] = useState("")
 
   const loadItems = () => {
     fetch(`${API_URL}/getAll`, {
@@ -86,6 +89,40 @@ const Closet = ({ session }) => {
     }
   }
 
+  const openEdit = (item) => {
+    setItemToEdit(item)
+    setEditName(item.name)
+    setEditError("")
+  }
+
+  const saveItemEdit = async () => {
+    const id = itemToEdit.id
+    try {
+      const response = await fetch(`${API_URL}/closet/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ name: editName })
+      })
+      const data = await response.json()
+      if (!response.ok) {
+        setEditError(data.detail)
+        return
+      }
+      setItems(
+        items.map((item) =>
+          item.id === id ? { ...item, name: data.name } : item
+        )
+      )
+      setItemToEdit(null)
+      setResult("item renamed")
+    } catch (error) {
+      setEditError("could not reach the server, please try again")
+    }
+  }
+
   return (<>
     <h1>welcome to my closet frontenddd</h1>
     <button onClick={() => supabase.auth.signOut()}>Logout</button>
@@ -129,12 +166,14 @@ const Closet = ({ session }) => {
           />
           <p style={{ margin: "8px 0 0", fontWeight: "600" }}>{item.name}</p>
           <p style={{ margin: 0, fontSize: "13px", color: "#888" }}>{item.category}</p>
-          <button
-            onClick={() => setItemToDelete(item)}
-            style={{ marginTop: "8px", cursor: "pointer" }}
-          >
-            delete
-          </button>
+          <div style={{ display: "flex", gap: "8px", justifyContent: "center", marginTop: "8px" }}>
+            <button onClick={() => openEdit(item)} style={{ cursor: "pointer" }}>
+              rename
+            </button>
+            <button onClick={() => setItemToDelete(item)} style={{ cursor: "pointer" }}>
+              delete
+            </button>
+          </div>
         </div>
       ))}
     </div>
@@ -151,6 +190,37 @@ const Closet = ({ session }) => {
         <img
           src={itemToDelete.url}
           alt={itemToDelete.name}
+          style={{ width: "100px", height: "100px", objectFit: "contain" }}
+        />
+      </ConfirmModal>
+    )}
+
+    {itemToEdit && (
+      <ConfirmModal
+        variant="primary"
+        title="Rename this item"
+        text="Saved looks that use it will show the new name."
+        confirmLabel="save"
+        cancelLabel="cancel"
+        onConfirm={saveItemEdit}
+        onCancel={() => setItemToEdit(null)}
+        body={
+          <>
+            <input
+              className="confirm-input"
+              type="text"
+              maxLength={50}
+              placeholder="item name"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+            />
+            {editError && <p className="confirm-error">{editError}</p>}
+          </>
+        }
+      >
+        <img
+          src={itemToEdit.url}
+          alt={itemToEdit.name}
           style={{ width: "100px", height: "100px", objectFit: "contain" }}
         />
       </ConfirmModal>
