@@ -1,14 +1,22 @@
+import "./ColorPicker.css"
+
 const ColorPicker = ({ hex, multicolor, onHexChange, onMulticolorChange }) => (
-  <div className="row">
-    <input
-      type="color"
-      value={hex || "#cccccc"}
-      onChange={(e) => onHexChange(e.target.value)}
-      disabled={multicolor}
-      aria-label="pick a color"
-      style={{ width: "44px", height: "44px", padding: 0, border: "none", background: "none", cursor: "pointer" }}
-    />
-    <label>
+  <div className="atelier-color-picker">
+    <label className={multicolor ? "color-orb is-disabled" : "color-orb"}>
+      <input
+        type="color"
+        value={hex || "#d6a637"}
+        onChange={(e) => onHexChange(e.target.value)}
+        disabled={multicolor}
+        aria-label="pick a color"
+      />
+      <span
+        className="color-orb-fill"
+        style={{ background: hex || "transparent" }}
+      />
+    </label>
+
+    <label className="multicolor-chip">
       <input
         type="checkbox"
         checked={multicolor}
@@ -17,12 +25,13 @@ const ColorPicker = ({ hex, multicolor, onHexChange, onMulticolorChange }) => (
           if (e.target.checked) onHexChange("")
         }}
       />
-      {" "}multicolor
+      <span>multicolor</span>
     </label>
+
     {(hex || multicolor) && (
       <button
         type="button"
-        className="btn btn-small"
+        className="color-clear-btn"
         onClick={() => {
           onHexChange("")
           onMulticolorChange(false)
@@ -31,8 +40,9 @@ const ColorPicker = ({ hex, multicolor, onHexChange, onMulticolorChange }) => (
         clear
       </button>
     )}
-    <span className="muted">
-      {multicolor ? "multicolor" : hex ? hex : "no color"}
+
+    <span className="color-readout">
+      {multicolor ? "multicolor" : hex ? hex.toUpperCase() : "no color"}
     </span>
   </div>
 )

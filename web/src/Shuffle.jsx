@@ -153,10 +153,7 @@ const Shuffle = ({ session }) => {
             )}
           </div>
 
-          <nav className="shuffle-nav" aria-label="Wardrobe navigation">
-            <Link to="/" className="shuffle-pill">← My Closet</Link>
-            <Link to="/looks" className="shuffle-pill shuffle-pill-soft">My Looks ♡</Link>
-          </nav>
+
         </header>
 
         {loadingItems && (

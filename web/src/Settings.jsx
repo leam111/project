@@ -47,11 +47,7 @@ const Settings = ({ session }) => {
             <h1 className="settings-heading">Settings</h1>
           </div>
 
-          <nav className="settings-nav" aria-label="Wardrobe navigation">
-            <Link to="/" className="settings-pill">← My Closet</Link>
-            <Link to="/shuffle" className="settings-pill">Shuffle</Link>
-            <Link to="/looks" className="settings-pill settings-pill-soft">My Looks ♡</Link>
-          </nav>
+
         </header>
 
         <section className="settings-grid" aria-label="Account settings">

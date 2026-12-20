@@ -2,6 +2,7 @@ import { useState } from "react"
 import { supabase } from "./supabaseClient"
 import { Link } from "react-router-dom"
 import AuthLayout from "./AuthLayout"
+import "./Auth.css"
 
 const rules = [
   { label: "at least 8 characters", test: (p) => p.length >= 8 },
@@ -22,7 +23,9 @@ const Register = () => {
 
   const checkEmail = (email) => {
     const cleaned = email.trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return "please enter a valid email address"
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      return "please enter a valid email address"
+    }
     return null
   }
 
@@ -55,7 +58,7 @@ const Register = () => {
     try {
       const { error } = await supabase.auth.signUp({
         email: email.trim().toLowerCase(),
-        password: password
+        password: password,
       })
       if (error) {
         setMessage(error.message)
@@ -74,7 +77,7 @@ const Register = () => {
 
   return (
     <AuthLayout
-      windowTitle="NEW-ACCOUNT.EXE"
+      windowTitle="ATELIER · MEMBERSHIP"
       heading="Create your closet"
       subheading="upload, shuffle, save your looks."
     >
@@ -129,17 +132,26 @@ const Register = () => {
         </div>
 
         <ul className="rules">
-          {rules.map((rule) => (
-            <li key={rule.label} className={rule.test(password) ? "rule-ok" : "rule-bad"}>
-              {rule.test(password) ? "✓" : "✗"} {rule.label}
-            </li>
-          ))}
+          {rules.map((rule) => {
+            const passed = rule.test(password)
+            return (
+              <li key={rule.label} className={passed ? "rule-ok" : "rule-bad"}>
+                <span className="rule-mark" aria-hidden="true">{passed ? "✓" : "·"}</span>
+                <span>{rule.label}</span>
+              </li>
+            )
+          })}
           <li className={passwordsMatch ? "rule-ok" : "rule-bad"}>
-            {passwordsMatch ? "✓" : "✗"} passwords match
+            <span className="rule-mark" aria-hidden="true">{passwordsMatch ? "✓" : "·"}</span>
+            <span>passwords match</span>
           </li>
         </ul>
 
-        <p className={done ? "auth-message ok" : "auth-message"} role="alert">{message}</p>
+        {message && (
+          <p className={done ? "auth-message ok" : "auth-message"} role="alert">
+            {message}
+          </p>
+        )}
 
         <button className="btn btn-primary auth-submit" type="submit" disabled={loading}>
           {loading ? "creating..." : "sign up ✦"}

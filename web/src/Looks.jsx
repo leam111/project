@@ -130,12 +130,7 @@ const Looks = ({ session }) => {
             )}
           </div>
 
-          <nav className="looks-nav" aria-label="Wardrobe navigation">
-            <Link to="/" className="looks-pill">My Closet</Link>
-            <Link to="/shuffle" className="looks-pill looks-pill-accent">
-              ✦ Shuffle
-            </Link>
-          </nav>
+      
         </header>
 
         {/* Loading / Error / Empty */}

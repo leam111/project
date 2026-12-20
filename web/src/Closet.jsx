@@ -1,6 +1,4 @@
 import { useState, useEffect } from "react"
-import { supabase } from "./supabaseClient"
-import { Link } from "react-router-dom"
 import "./Closet.css"
 import { API_URL } from "./api"
 import { APP_NAME } from "./brand"
@@ -192,24 +190,6 @@ const Closet = ({ session }) => {
               <span><strong>{bottomCount}</strong> bottoms</span>
             </div>
           </div>
-
-          <nav className="closet-nav" aria-label="Primary navigation">
-            <Link className="nav-pill nav-pill-accent" to="/shuffle">
-              ✦ Shuffle
-            </Link>
-            <Link className="nav-pill" to="/looks">
-              My Looks
-            </Link>
-            <Link className="nav-pill" to="/settings">
-              Settings
-            </Link>
-            <button
-              className="nav-pill nav-pill-ghost"
-              onClick={() => supabase.auth.signOut()}
-            >
-              Log out
-            </button>
-          </nav>
         </header>
 
         {/* Upload Studio */}
