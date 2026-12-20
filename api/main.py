@@ -6,6 +6,7 @@ from rembg import remove , new_session
 import uuid
 from pydantic import BaseModel
 from typing import Optional
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 session = new_session("silueta")
 
@@ -47,10 +48,27 @@ class OutfitUpdate(BaseModel):
 
 
 OCCASIONS=["casual","work","party","date night","travel","formal","business casual"]
+COLORS = ["black", "white", "grey", "beige", "brown", "red", "pink", "orange", "yellow", "green", "blue", "purple", "multicolor"]
+
+
+def clean_color(color):
+    if color is None:
+        return None
+    color=color.strip().lower()
+    if color == "":
+        return None
+    if color not in COLORS:
+        raise HTTPException (status_code=400,detail="unknown color")
+    return color
+
+
+
+
 
 
 class ItemUpdate(BaseModel):
     name:str
+    color:Optional[str]=None
 
 
 
@@ -74,11 +92,14 @@ def clean_name_and_occasion(name,occasion):
 
 
 
-def get_current_user(authorization: str = Header(None)):
-    if authorization is None or not authorization.startswith("Bearer "):
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
+    if credentials is None:
         raise HTTPException(status_code=401, detail="please log in")
 
-    token = authorization.split(" ")[1]         # keep only the part after "Bearer "
+    token = credentials.credentials
 
     try:
         response = supabase.auth.get_user(token)
@@ -158,7 +179,7 @@ def check_quality(photo):
 
 
 @app.post("/cutout")
-async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...),user=Depends(get_current_user)):
+async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...),user=Depends(get_current_user),color:str=Form("")):
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="please upload a jpg,png or webp photo")
     contents = await file.read()
@@ -180,6 +201,7 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     if name == "" or len(name) > 50:
         raise HTTPException(status_code=400, detail="name cannot be empty")
 
+    color=clean_color(color)
     result = remove(photo, session=session)
     buffer = BytesIO()
     result.save(buffer, format="PNG")
@@ -187,8 +209,8 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     path = f"{file_id}.png"
     supabase.storage.from_("cutouts").upload(path, buffer.getvalue(), {"content-type": "image/png"})
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
-    supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id}).execute()
-    return {"url": public_url, "name": name, "category": category}
+    supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id, "color": color}).execute()
+    return {"url": public_url, "name": name, "category": category, "color": color}
 
 @app.post("/outfits")
 async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
@@ -315,10 +337,11 @@ async def update_item(item_id: int, update: ItemUpdate, user=Depends(get_current
     name = update.name.strip()
     if name == "" or len(name) > 50:
         raise HTTPException(status_code=400, detail="name must be between 1 and 50 characters")
+    color = clean_color(update.color)
 
     result = (
         supabase.table("closet")
-        .update({"name": name})
+        .update({"name": name, "color": color})
         .eq("id", item_id)
         .eq("user_id", user.id)
         .execute()
