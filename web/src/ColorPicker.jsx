@@ -1,5 +1,5 @@
 const ColorPicker = ({ hex, multicolor, onHexChange, onMulticolorChange }) => (
-  <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+  <div className="row">
     <input
       type="color"
       value={hex || "#cccccc"}
@@ -22,6 +22,7 @@ const ColorPicker = ({ hex, multicolor, onHexChange, onMulticolorChange }) => (
     {(hex || multicolor) && (
       <button
         type="button"
+        className="btn btn-small"
         onClick={() => {
           onHexChange("")
           onMulticolorChange(false)
@@ -30,7 +31,7 @@ const ColorPicker = ({ hex, multicolor, onHexChange, onMulticolorChange }) => (
         clear
       </button>
     )}
-    <span style={{ fontSize: "13px", color: "#888" }}>
+    <span className="muted">
       {multicolor ? "multicolor" : hex ? hex : "no color"}
     </span>
   </div>

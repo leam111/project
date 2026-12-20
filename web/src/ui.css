@@ -32,6 +32,7 @@
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.1s ease, background 0.15s ease;
+    text-decoration: none;
 }
 
 .btn:hover:not(:disabled) {
@@ -128,4 +129,35 @@
 .empty-state {
   margin-top: 48px;
   text-align: center;
+}
+.brand {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pink-dark);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+input[type="file"].input::file-selector-button {
+  margin-right: 10px;
+  padding: 4px 12px;
+  background: var(--lavender);
+  color: var(--espresso);
+  border: var(--border-thin);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  cursor: pointer;
 }
