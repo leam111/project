@@ -16,6 +16,8 @@ const Closet = ({ session }) => {
   const [itemToEdit, setItemToEdit] = useState(null)
   const [editName, setEditName] = useState("")
   const [editError, setEditError] = useState("")
+  const [filter, setFilter] = useState("all")
+  const [search, setSearch] = useState("")
 
   const loadItems = () => {
     fetch(`${API_URL}/getAll`, {
@@ -123,6 +125,14 @@ const Closet = ({ session }) => {
     }
   }
 
+  const visibleItems = items.filter((item) => {
+    const matchesType = filter === "all" || item.category === filter
+    const matchesSearch = item.name
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
+    return matchesType && matchesSearch
+  })
+
   return (<>
     <h1>welcome to my closet frontenddd</h1>
     <button onClick={() => supabase.auth.signOut()}>Logout</button>
@@ -145,13 +155,43 @@ const Closet = ({ session }) => {
 
     {address.length > 0 && <img src={address} alt="your new cutout" style={{ width: "150px" }} />}
 
+    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center", marginTop: "24px" }}>
+      {["all", "top", "bottom"].map((type) => (
+        <button
+          key={type}
+          onClick={() => setFilter(type)}
+          style={{
+            cursor: "pointer",
+            padding: "4px 14px",
+            borderRadius: "999px",
+            border: "1px solid #999",
+            fontWeight: filter === type ? "700" : "400",
+            background: filter === type ? "#ffe873" : "#fff"
+          }}
+        >
+          {type === "all" ? "all" : `${type}s`}
+        </button>
+      ))}
+      <input
+        type="text"
+        placeholder="search by name"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      <span>{visibleItems.length} of {items.length}</span>
+    </div>
+
+    {items.length > 0 && visibleItems.length === 0 && (
+      <p>no items match your filter</p>
+    )}
+
     <div style={{
       display: "grid",
       gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
       gap: "16px",
-      marginTop: "24px"
+      marginTop: "16px"
     }}>
-      {items.map(item => (
+      {visibleItems.map(item => (
         <div key={item.id} style={{
           background: "#fff",
           borderRadius: "12px",
