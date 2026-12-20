@@ -165,8 +165,8 @@ const Closet = ({ session }) => {
   })
 
   return (<>
-    <h1>welcome to my closet frontenddd</h1>
-    <button onClick={() => supabase.auth.signOut()}>Logout</button>
+    <h1>my closet</h1>
+        <button onClick={() => supabase.auth.signOut()}>Logout</button>
     <Link to="/shuffle">shuffle my outfits</Link>
     {" · "}
     <Link to="/settings">settings</Link>
