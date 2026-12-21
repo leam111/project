@@ -1,17 +1,26 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { supabase } from "./supabaseClient"
+import { rules, firstPasswordProblem } from "./passwordRules"
 import "./Settings.css"
 
 const Settings = ({ session }) => {
   const [copied, setCopied] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState("")
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [showPasswords, setShowPasswords] = useState(false)
+  const [pwMessage, setPwMessage] = useState("")
+  const [pwOk, setPwOk] = useState(false)
+  const [pwLoading, setPwLoading] = useState(false)
 
   const email = session?.user?.email || "Member"
   const provider = session?.user?.app_metadata?.provider || "email"
   const userId = session?.user?.id || ""
   const shortId = userId ? `${userId.slice(0, 8)}…` : "—"
   const initials = email.slice(0, 2).toUpperCase()
+  const canChangePassword = provider === "email"
 
   const handleCopyEmail = async () => {
     if (!session?.user?.email) return
@@ -32,6 +41,63 @@ const Settings = ({ session }) => {
       setSigningOut(false)
     }
   }
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault()
+    setPwOk(false)
+
+    if (currentPassword === "") {
+      setPwMessage("enter your current password")
+      return
+    }
+    const problem = firstPasswordProblem(newPassword)
+    if (problem) {
+      setPwMessage(problem)
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setPwMessage("the new passwords do not match")
+      return
+    }
+    if (newPassword === currentPassword) {
+      setPwMessage("choose a password different from the current one")
+      return
+    }
+
+    setPwLoading(true)
+    setPwMessage("")
+    try {
+      const { error: checkError } = await supabase.auth.signInWithPassword({
+        email: session.user.email,
+        password: currentPassword,
+      })
+      if (checkError) {
+        setPwMessage("your current password is wrong")
+        return
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+      })
+      if (updateError) {
+        setPwMessage(updateError.message)
+        return
+      }
+
+      setPwOk(true)
+      setPwMessage("password updated ♡")
+      setCurrentPassword("")
+      setNewPassword("")
+      setConfirmPassword("")
+    } catch (error) {
+      setPwMessage("could not reach the server, please try again")
+    } finally {
+      setPwLoading(false)
+    }
+  }
+
+  const passwordsMatch = newPassword !== "" && newPassword === confirmPassword
+  const fieldType = showPasswords ? "text" : "password"
 
   return (
     <div className="settings-shell">
@@ -109,6 +175,88 @@ const Settings = ({ session }) => {
                 {signingOut ? "Signing out..." : "Logout"}
               </button>
             </div>
+          </article>
+
+          <article className="atelier-panel password-card">
+            <span className="panel-kicker">SECURITY</span>
+            <h2 className="panel-title">Change password</h2>
+
+            {!canChangePassword ? (
+              <p className="panel-copy">
+                You signed in with {provider}, so your password is managed there.
+              </p>
+            ) : (
+              <form className="pw-form" onSubmit={handleChangePassword}>
+                <div className="pw-field">
+                  <label className="pw-label" htmlFor="pw-current">Current password</label>
+                  <input
+                    id="pw-current"
+                    className="pw-input"
+                    type={fieldType}
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
+                </div>
+
+                <div className="pw-field">
+                  <label className="pw-label" htmlFor="pw-new">New password</label>
+                  <input
+                    id="pw-new"
+                    className="pw-input"
+                    type={fieldType}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                </div>
+
+                <div className="pw-field">
+                  <label className="pw-label" htmlFor="pw-confirm">Confirm new password</label>
+                  <input
+                    id="pw-confirm"
+                    className="pw-input"
+                    type={fieldType}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                </div>
+
+                <label className="pw-check">
+                  <input
+                    type="checkbox"
+                    checked={showPasswords}
+                    onChange={(e) => setShowPasswords(e.target.checked)}
+                  />
+                  show passwords
+                </label>
+
+                <ul className="pw-rules">
+                  {rules.map((rule) => (
+                    <li
+                      key={rule.label}
+                      className={rule.test(newPassword) ? "pw-ok" : "pw-bad"}
+                    >
+                      {rule.test(newPassword) ? "✓" : "✗"} {rule.label}
+                    </li>
+                  ))}
+                  <li className={passwordsMatch ? "pw-ok" : "pw-bad"}>
+                    {passwordsMatch ? "✓" : "✗"} passwords match
+                  </li>
+                </ul>
+
+                {pwMessage && (
+                  <p className={pwOk ? "pw-message is-ok" : "pw-message"} role="alert">
+                    {pwMessage}
+                  </p>
+                )}
+
+                <button className="pw-submit" type="submit" disabled={pwLoading}>
+                  {pwLoading ? "Updating..." : "Update password"}
+                </button>
+              </form>
+            )}
           </article>
         </section>
       </div>

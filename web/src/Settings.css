@@ -341,3 +341,120 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+
+/* Change password */
+.password-card {
+  grid-column: 1 / -1;
+}
+
+.pw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  max-width: 520px;
+  margin-top: 1rem;
+}
+
+.pw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.pw-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted, #6e626b);
+}
+
+.pw-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(29, 23, 28, 0.11));
+  background: var(--surface-solid, #ffffff);
+  color: var(--ink, #1d171c);
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.pw-input:focus {
+  border-color: var(--gold, #d6a637);
+  box-shadow: 0 0 0 4px rgba(214, 166, 55, 0.14);
+}
+
+.pw-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted, #6e626b);
+  cursor: pointer;
+}
+
+.pw-rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.pw-ok {
+  color: #166534;
+}
+
+.pw-bad {
+  color: #a61b5b;
+}
+
+.pw-message {
+  margin: 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: #fff0f6;
+  color: #a61b5b;
+  border: 1px solid rgba(166, 27, 91, 0.22);
+}
+
+.pw-message.is-ok {
+  background: #eefaf2;
+  color: #166534;
+  border-color: rgba(22, 101, 52, 0.22);
+}
+
+.pw-submit {
+  align-self: flex-start;
+  height: 46px;
+  padding: 0 1.4rem;
+  border-radius: 12px;
+  border: 1px solid rgba(214, 166, 55, 0.35);
+  background: linear-gradient(135deg, #1d171c 0%, #3a2333 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pw-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .pw-rules {
+    grid-template-columns: 1fr;
+  }
+}
