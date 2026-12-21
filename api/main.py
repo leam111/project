@@ -36,6 +36,7 @@ app.add_middleware(
 class OutfitIn(BaseModel):
     top_id:int
     bottom_id:int
+    shoes_id:Optional[int]=None
     name:Optional[str]=None
     occasion:Optional[str]=None
 
@@ -50,6 +51,8 @@ class ItemUpdate(BaseModel):
     color: Optional[str] = None
     color_hex: Optional[str] = None
 
+
+CATEGORIES = ["top", "bottom", "shoes"]
 
 OCCASIONS=["casual","work","party","date night","travel","formal","business casual"]
 
@@ -163,6 +166,22 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_
     return user
 
 
+def get_owned_item(item_id, user_id, category):
+    result = (
+        supabase.table("closet")
+        .select("*")
+        .eq("id", item_id)
+        .eq("user_id", user_id)
+        .execute()
+    )
+    if len(result.data) == 0:
+        raise HTTPException(status_code=404, detail=f"{category} not found")
+    item = result.data[0]
+    if item["category"] != category:
+        raise HTTPException(status_code=400, detail=f"{category}_id must point to a {category} item")
+    return item
+
+
 @app.get("/")
 def hello():
     return {"message":"hello closet! "}
@@ -234,8 +253,8 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
 
     name = name.strip()
     category = category.strip().lower()
-    if category not in ["top", "bottom"]:
-        raise HTTPException(status_code=400, detail="category must be either 'top' or 'bottom'")
+    if category not in CATEGORIES:
+        raise HTTPException(status_code=400, detail="category must be 'top', 'bottom' or 'shoes'")
     if name == "" or len(name) > 50:
         raise HTTPException(status_code=400, detail="name cannot be empty")
     color, color_hex = resolve_color(color, color_hex)
@@ -255,40 +274,23 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
 async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
     name, occasion = clean_name_and_occasion(outfit.name, outfit.occasion)
 
-    top_result = (
-        supabase.table("closet")
-        .select("*")
-        .eq("id", outfit.top_id)
-        .eq("user_id", user.id)
-        .execute()
-    )
-    if len(top_result.data) == 0:
-        raise HTTPException(status_code=404, detail="top not found")
-    top = top_result.data[0]
-    if top["category"] != "top":
-        raise HTTPException(status_code=400, detail="top_id must point to a top")
+    get_owned_item(outfit.top_id, user.id, "top")
+    get_owned_item(outfit.bottom_id, user.id, "bottom")
+    if outfit.shoes_id is not None:
+        get_owned_item(outfit.shoes_id, user.id, "shoes")
 
-    bottom_result = (
-        supabase.table("closet")
-        .select("*")
-        .eq("id", outfit.bottom_id)
-        .eq("user_id", user.id)
-        .execute()
-    )
-    if len(bottom_result.data) == 0:
-        raise HTTPException(status_code=404, detail="bottom not found")
-    bottom = bottom_result.data[0]
-    if bottom["category"] != "bottom":
-        raise HTTPException(status_code=400, detail="bottom_id must point to a bottom")
-
-    existing = (
+    existing_query = (
         supabase.table("outfits")
         .select("id")
         .eq("user_id", user.id)
         .eq("top_id", outfit.top_id)
         .eq("bottom_id", outfit.bottom_id)
-        .execute()
     )
+    if outfit.shoes_id is None:
+        existing_query = existing_query.is_("shoes_id", "null")
+    else:
+        existing_query = existing_query.eq("shoes_id", outfit.shoes_id)
+    existing = existing_query.execute()
     if len(existing.data) > 0:
         raise HTTPException(status_code=409, detail="you already saved this look")
 
@@ -298,6 +300,7 @@ async def save_outfit(outfit: OutfitIn, user=Depends(get_current_user)):
             "user_id": user.id,
             "top_id": outfit.top_id,
             "bottom_id": outfit.bottom_id,
+            "shoes_id": outfit.shoes_id,
             "name": name,
             "occasion": occasion,
         })
@@ -329,12 +332,16 @@ async def get_outfits(user=Depends(get_current_user)):
 
     looks = []
     for outfit in outfits_result.data:
+        shoes = None
+        if outfit["shoes_id"] is not None:
+            shoes = items_by_id.get(outfit["shoes_id"])
         looks.append({
             "id": outfit["id"],
             "name": outfit["name"],
             "occasion": outfit["occasion"],
             "top": items_by_id[outfit["top_id"]],
             "bottom": items_by_id[outfit["bottom_id"]],
+            "shoes": shoes,
         })
     return looks
 
