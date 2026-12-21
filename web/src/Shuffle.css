@@ -154,8 +154,8 @@
 /* Outfit Stage */
 .stage {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
   align-items: stretch;
 }
 
@@ -440,11 +440,16 @@
   margin-bottom: 0.9rem;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1040px) {
   .stage {
     grid-template-columns: 1fr;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
   }
+}
 
+@media (max-width: 860px) {
   .carousel-frame {
     height: 235px;
   }
@@ -453,6 +458,7 @@
     max-width: none;
   }
 }
+
 .carousel-wrap .sticker,
 .carousel-wrap .carousel img {
   display: block;
@@ -465,4 +471,56 @@
     drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff)
     drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff)
     drop-shadow(0 14px 18px rgba(29, 23, 28, 0.14));
+}
+
+
+/* Shoes card additions */
+.piece-footer {
+  flex-wrap: wrap;
+}
+
+.piece-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.piece-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.piece.skipped {
+  border-style: dashed;
+  border-color: var(--line-strong);
+}
+
+.carousel-frame .empty-msg {
+  text-align: center;
+}
+
+/* Compact cards on phones so three rows stay easy to scroll */
+@media (max-width: 600px) {
+  .piece {
+    padding: 1rem;
+  }
+
+  .carousel-wrap {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    gap: 0.4rem;
+  }
+
+  .carousel-wrap .arrow-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .carousel-frame {
+    height: 190px;
+    padding: 0.5rem;
+  }
+
+  .carousel-frame .carousel {
+    height: 160px;
+  }
 }

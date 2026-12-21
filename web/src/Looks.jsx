@@ -5,6 +5,11 @@ import { API_URL } from "./api"
 import { OCCASIONS } from "./occasions"
 import ConfirmModal from "./ConfirmModal"
 
+const pieceNames = (look) =>
+  [look.top.name, look.bottom.name, look.shoes ? look.shoes.name : null]
+    .filter(Boolean)
+    .join(" + ")
+
 const Looks = ({ session }) => {
   const [looks, setLooks] = useState([])
   const [loading, setLoading] = useState(true)
@@ -151,7 +156,7 @@ const Looks = ({ session }) => {
           <div className="looks-empty">
             <p className="looks-empty-script">“Nothing saved yet — as if!”</p>
             <p className="looks-empty-sub">
-              Head to <Link to="/shuffle">Shuffle</Link> to pair a top and bottom and save your first look.
+              Head to <Link to="/shuffle">Shuffle</Link> to pair your pieces and save your first look.
             </p>
           </div>
         )}
@@ -204,16 +209,21 @@ const Looks = ({ session }) => {
                   <div className="look-slot">
                     <img src={look.bottom.url} alt={look.bottom.name} loading="lazy" />
                   </div>
+                  {look.shoes && (
+                    <div className="look-slot">
+                      <img src={look.shoes.url} alt={look.shoes.name} loading="lazy" />
+                    </div>
+                  )}
                 </div>
               </div>
 
               <div className="look-info">
                 <h2 className="look-title" title={look.name || ""}>
-                  {look.name || `${look.top.name} + ${look.bottom.name}`}
+                  {look.name || pieceNames(look)}
                 </h2>
                 {look.name && (
                   <p className="look-names">
-                    {look.top.name} + {look.bottom.name}
+                    {pieceNames(look)}
                   </p>
                 )}
               </div>
@@ -237,7 +247,7 @@ const Looks = ({ session }) => {
         {lookToDelete && (
           <ConfirmModal
             title="Remove this look?"
-            text={`${lookToDelete.top.name} + ${lookToDelete.bottom.name} will leave your saved looks. Your clothes stay safe in your closet.`}
+            text={`${pieceNames(lookToDelete)} will leave your saved looks. Your clothes stay safe in your closet.`}
             confirmLabel="yes, remove"
             cancelLabel="keep it ♡"
             onConfirm={confirmDelete}
@@ -246,6 +256,9 @@ const Looks = ({ session }) => {
             <div className="modal-pieces">
               <img src={lookToDelete.top.url} alt={lookToDelete.top.name} />
               <img src={lookToDelete.bottom.url} alt={lookToDelete.bottom.name} />
+              {lookToDelete.shoes && (
+                <img src={lookToDelete.shoes.url} alt={lookToDelete.shoes.name} />
+              )}
             </div>
           </ConfirmModal>
         )}
@@ -286,6 +299,9 @@ const Looks = ({ session }) => {
             <div className="modal-pieces">
               <img src={lookToEdit.top.url} alt={lookToEdit.top.name} />
               <img src={lookToEdit.bottom.url} alt={lookToEdit.bottom.name} />
+              {lookToEdit.shoes && (
+                <img src={lookToEdit.shoes.url} alt={lookToEdit.shoes.name} />
+              )}
             </div>
           </ConfirmModal>
         )}

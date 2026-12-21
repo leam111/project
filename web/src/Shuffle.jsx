@@ -21,6 +21,13 @@ const Chevron = ({ direction }) => (
   </svg>
 )
 
+const randomOther = (length, current) => {
+  if (length <= 1) return 0
+  let next = Math.floor(Math.random() * (length - 1))
+  if (next >= current) next += 1
+  return next
+}
+
 const Shuffle = ({ session }) => {
   const [items, setItems] = useState([])
   const [loadingItems, setLoadingItems] = useState(true)
@@ -142,13 +149,13 @@ const Shuffle = ({ session }) => {
 
   const surprise = () => {
     if (!topLocked && tops.length) {
-      setTopIndex(Math.floor(Math.random() * tops.length))
+      setTopIndex(randomOther(tops.length, topIndex))
     }
     if (!bottomLocked && bottoms.length) {
-      setBottomIndex(Math.floor(Math.random() * bottoms.length))
+      setBottomIndex(randomOther(bottoms.length, bottomIndex))
     }
     if (!shoesFrozen) {
-      setShoesIndex(Math.floor(Math.random() * shoes.length))
+      setShoesIndex(randomOther(shoes.length, shoesIndex))
     }
   }
 
@@ -304,7 +311,11 @@ const Shuffle = ({ session }) => {
                 </div>
               </article>
 
-              <article className={shoesLocked ? "piece locked" : "piece"}>
+              <article
+                className={
+                  shoesLocked ? "piece locked" : skipShoes ? "piece skipped" : "piece"
+                }
+              >
                 <div className="piece-top">
                   <span className="piece-label">03 · SHOES</span>
                   <span className="piece-counter">
@@ -356,22 +367,22 @@ const Shuffle = ({ session }) => {
                   )}
 
                   {shoes.length > 0 && (
-                    <>
+                    <div className="piece-buttons">
                       {!skipShoes && (
                         <button
                           className={shoesLocked ? "lock-btn is-locked" : "lock-btn"}
                           onClick={() => setShoesLocked(!shoesLocked)}
                         >
-                          {shoesLocked ? "🔒 Kept" : "🔓 Keep this"}
+                          {shoesLocked ? "🔒 Kept" : "🔓 Keep"}
                         </button>
                       )}
                       <button
                         className="lock-btn"
                         onClick={() => setSkipShoes(!skipShoes)}
                       >
-                        {skipShoes ? "add shoes" : "skip shoes"}
+                        {skipShoes ? "add shoes" : "skip"}
                       </button>
-                    </>
+                    </div>
                   )}
                 </div>
               </article>
