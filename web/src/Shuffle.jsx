@@ -27,8 +27,11 @@ const Shuffle = ({ session }) => {
   const [loadError, setLoadError] = useState("")
   const [topIndex, setTopIndex] = useState(0)
   const [bottomIndex, setBottomIndex] = useState(0)
+  const [shoesIndex, setShoesIndex] = useState(0)
   const [topLocked, setTopLocked] = useState(false)
   const [bottomLocked, setBottomLocked] = useState(false)
+  const [shoesLocked, setShoesLocked] = useState(false)
+  const [skipShoes, setSkipShoes] = useState(false)
   const [message, setMessage] = useState("")
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -37,9 +40,13 @@ const Shuffle = ({ session }) => {
 
   const tops = items.filter((item) => item.category === "top")
   const bottoms = items.filter((item) => item.category === "bottom")
+  const shoes = items.filter((item) => item.category === "shoes")
 
   const currentTop = tops[topIndex]
   const currentBottom = bottoms[bottomIndex]
+  const currentShoes = skipShoes ? undefined : shoes[shoesIndex]
+
+  const shoesFrozen = shoes.length === 0 || skipShoes || shoesLocked
 
   const nextTop = () => {
     if (!tops.length) return
@@ -59,6 +66,15 @@ const Shuffle = ({ session }) => {
     setBottomIndex((prev) => (prev - 1 + bottoms.length) % bottoms.length)
   }
 
+  const nextShoes = () => {
+    if (!shoes.length) return
+    setShoesIndex((prev) => (prev + 1) % shoes.length)
+  }
+  const prevShoes = () => {
+    if (!shoes.length) return
+    setShoesIndex((prev) => (prev - 1 + shoes.length) % shoes.length)
+  }
+
   const saveLook = async () => {
     if (!currentTop || !currentBottom) return
     setSaving(true)
@@ -72,6 +88,7 @@ const Shuffle = ({ session }) => {
         body: JSON.stringify({
           top_id: currentTop.id,
           bottom_id: currentBottom.id,
+          shoes_id: currentShoes ? currentShoes.id : null,
           name: lookName,
           occasion: occasion,
         }),
@@ -98,7 +115,7 @@ const Shuffle = ({ session }) => {
     setSaved(false)
     setLookName("")
     setOccasion("")
-  }, [topIndex, bottomIndex])
+  }, [topIndex, bottomIndex, shoesIndex, skipShoes])
 
   const loadItems = async () => {
     try {
@@ -130,7 +147,12 @@ const Shuffle = ({ session }) => {
     if (!bottomLocked && bottoms.length) {
       setBottomIndex(Math.floor(Math.random() * bottoms.length))
     }
+    if (!shoesFrozen) {
+      setShoesIndex(Math.floor(Math.random() * shoes.length))
+    }
   }
+
+  const everythingFrozen = topLocked && bottomLocked && shoesFrozen
 
   return (
     <div className="shuffle-shell">
@@ -149,6 +171,8 @@ const Shuffle = ({ session }) => {
                 <span><strong>{tops.length}</strong> tops</span>
                 <span className="dot" aria-hidden="true">·</span>
                 <span><strong>{bottoms.length}</strong> bottoms</span>
+                <span className="dot" aria-hidden="true">·</span>
+                <span><strong>{shoes.length}</strong> shoes</span>
               </div>
             )}
           </div>
@@ -279,6 +303,78 @@ const Shuffle = ({ session }) => {
                   </button>
                 </div>
               </article>
+
+              <article className={shoesLocked ? "piece locked" : "piece"}>
+                <div className="piece-top">
+                  <span className="piece-label">03 · SHOES</span>
+                  <span className="piece-counter">
+                    {shoes.length ? `${shoesIndex + 1} / ${shoes.length}` : "0 / 0"}
+                  </span>
+                </div>
+
+                <div className="carousel-wrap">
+                  {shoes.length > 0 && !skipShoes && (
+                    <button
+                      className="arrow-btn"
+                      onClick={prevShoes}
+                      disabled={shoesLocked}
+                      aria-label="previous shoes"
+                    >
+                      <Chevron direction="left" />
+                    </button>
+                  )}
+
+                  <div className="carousel-frame">
+                    {skipShoes ? (
+                      <p className="empty-msg">no shoes in this look</p>
+                    ) : (
+                      <Carousel items={shoes} index={shoesIndex} />
+                    )}
+                  </div>
+
+                  {shoes.length > 0 && !skipShoes && (
+                    <button
+                      className="arrow-btn"
+                      onClick={nextShoes}
+                      disabled={shoesLocked}
+                      aria-label="next shoes"
+                    >
+                      <Chevron direction="right" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="piece-footer">
+                  {currentShoes ? (
+                    <p className="piece-name">{currentShoes.name}</p>
+                  ) : shoes.length === 0 ? (
+                    <p className="empty-msg">
+                      shoes are optional, add some in <Link to="/">your closet</Link>
+                    </p>
+                  ) : (
+                    <p className="empty-msg">shoes skipped</p>
+                  )}
+
+                  {shoes.length > 0 && (
+                    <>
+                      {!skipShoes && (
+                        <button
+                          className={shoesLocked ? "lock-btn is-locked" : "lock-btn"}
+                          onClick={() => setShoesLocked(!shoesLocked)}
+                        >
+                          {shoesLocked ? "🔒 Kept" : "🔓 Keep this"}
+                        </button>
+                      )}
+                      <button
+                        className="lock-btn"
+                        onClick={() => setSkipShoes(!skipShoes)}
+                      >
+                        {skipShoes ? "add shoes" : "skip shoes"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </article>
             </section>
 
             <section className="actions" aria-label="Outfit actions">
@@ -287,7 +383,7 @@ const Shuffle = ({ session }) => {
                   <button
                     className="surprise-btn"
                     onClick={surprise}
-                    disabled={topLocked && bottomLocked}
+                    disabled={everythingFrozen}
                   >
                     ✦ Surprise me
                   </button>

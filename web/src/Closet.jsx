@@ -6,6 +6,7 @@ import ConfirmModal from "./ConfirmModal"
 import Swatch from "./Swatch"
 import ColorPicker from "./ColorPicker"
 import { COLORS } from "./colors"
+import { CATEGORIES, CATEGORY_LABELS, CATEGORY_PLURALS } from "./categories"
 
 const Closet = ({ session }) => {
   const [file, setFile] = useState(null)
@@ -168,6 +169,7 @@ const Closet = ({ session }) => {
 
   const topCount = items.filter((i) => i.category === "top").length
   const bottomCount = items.filter((i) => i.category === "bottom").length
+  const shoesCount = items.filter((i) => i.category === "shoes").length
 
   return (
     <div className="closet-shell">
@@ -188,6 +190,8 @@ const Closet = ({ session }) => {
               <span><strong>{topCount}</strong> tops</span>
               <span className="dot" aria-hidden="true">·</span>
               <span><strong>{bottomCount}</strong> bottoms</span>
+              <span className="dot" aria-hidden="true">·</span>
+              <span><strong>{shoesCount}</strong> shoes</span>
             </div>
           </div>
         </header>
@@ -227,8 +231,9 @@ const Closet = ({ session }) => {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
-                <option value="top">Top</option>
-                <option value="bottom">Bottom</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                ))}
               </select>
             </label>
 
@@ -284,7 +289,7 @@ const Closet = ({ session }) => {
         {!loadingItems && !loadError && items.length === 0 && (
           <div className="atelier-empty">
             <p className="empty-script">“As if this closet were empty.”</p>
-            <p className="empty-sub">Upload your first top or bottom above to start curating looks.</p>
+            <p className="empty-sub">Upload your first piece above to start curating looks.</p>
           </div>
         )}
 
@@ -292,13 +297,13 @@ const Closet = ({ session }) => {
         {items.length > 0 && (
           <div className="atelier-card filter-bar">
             <div className="filter-pills">
-              {["all", "top", "bottom"].map((type) => (
+              {["all", ...CATEGORIES].map((type) => (
                 <button
                   key={type}
                   className={filter === type ? "filter-pill is-active" : "filter-pill"}
                   onClick={() => setFilter(type)}
                 >
-                  {type === "all" ? "All" : `${type.charAt(0).toUpperCase() + type.slice(1)}s`}
+                  {type === "all" ? "All" : CATEGORY_PLURALS[type]}
                 </button>
               ))}
             </div>
