@@ -9,6 +9,7 @@ import Looks from "./Looks"
 import Settings from "./Settings"
 import Overview from "./Overview"
 import AtelierNav from "./AtelierNav"
+import Landing from "./Landing"
 
 const App = () => {
   const [session, setSession] = useState(null)
@@ -33,8 +34,7 @@ const App = () => {
     <>
       <AtelierNav session={session} />
       <Routes>
-        {/* "/" is temporary: the landing page will take it over in the next step */}
-        <Route path="/" element={<Navigate to={session ? "/closet" : "/login"} replace />} />
+        <Route path="/" element={session ? <Navigate to="/closet" replace /> : <Landing />} />
         <Route path="/closet" element={session ? <Closet session={session} /> : <Navigate to="/login" />} />
         <Route path="/login" element={session ? <Navigate to="/closet" /> : <Login />} />
         <Route path="/register" element={session ? <Navigate to="/closet" /> : <Register />} />
