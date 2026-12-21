@@ -202,15 +202,14 @@ const Looks = ({ session }) => {
             <article key={look.id} className="look-card">
               <div className="look-stage">
                 {look.occasion && <span className="look-tag">{look.occasion}</span>}
-                <div className="look-pair">
-                  <div className="look-slot">
+                <div className={look.shoes ? "look-pair has-shoes" : "look-pair"}>                  <div className="look-slot">
                     <img src={look.top.url} alt={look.top.name} loading="lazy" />
                   </div>
                   <div className="look-slot">
                     <img src={look.bottom.url} alt={look.bottom.name} loading="lazy" />
                   </div>
                   {look.shoes && (
-                    <div className="look-slot">
+                    <div className="look-slot look-slot-shoes">
                       <img src={look.shoes.url} alt={look.shoes.name} loading="lazy" />
                     </div>
                   )}
