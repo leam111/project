@@ -407,3 +407,37 @@ async def update_outfit(outfit_id: int, update: OutfitUpdate, user=Depends(get_c
     if len(result.data) == 0:
         raise HTTPException(status_code=404, detail="look not found")
     return result.data[0]
+
+
+
+@app.delete("/account")
+async def delete_account(user=Depends(get_current_user)):
+    items = (
+        supabase.table("closet")
+        .select("image_path")
+        .eq("user_id", user.id)
+        .execute()
+    )
+    paths = [item["image_path"] for item in items.data if item.get("image_path")]
+
+    try:
+        for i in range(0, len(paths), 100):
+            supabase.storage.from_("cutouts").remove(paths[i:i + 100])
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="could not remove your photos, nothing was deleted, please try again",
+        )
+
+    supabase.table("outfits").delete().eq("user_id", user.id).execute()
+    supabase.table("closet").delete().eq("user_id", user.id).execute()
+
+    try:
+        supabase.auth.admin.delete_user(user.id)
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="your data was removed but the account could not be closed, please try again",
+        )
+
+    return {"deleted": True}

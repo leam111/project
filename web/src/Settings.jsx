@@ -1,7 +1,9 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { supabase } from "./supabaseClient"
+import { API_URL } from "./api"
 import { rules, firstPasswordProblem } from "./passwordRules"
+import ConfirmModal from "./ConfirmModal"
 import "./Settings.css"
 
 const Settings = ({ session }) => {
@@ -14,6 +16,11 @@ const Settings = ({ session }) => {
   const [pwMessage, setPwMessage] = useState("")
   const [pwOk, setPwOk] = useState(false)
   const [pwLoading, setPwLoading] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteWord, setDeleteWord] = useState("")
+  const [deletePassword, setDeletePassword] = useState("")
+  const [deleteError, setDeleteError] = useState("")
+  const [deleting, setDeleting] = useState(false)
 
   const email = session?.user?.email || "Member"
   const provider = session?.user?.app_metadata?.provider || "email"
@@ -93,6 +100,65 @@ const Settings = ({ session }) => {
       setPwMessage("could not reach the server, please try again")
     } finally {
       setPwLoading(false)
+    }
+  }
+
+  const openDelete = () => {
+    setDeleteWord("")
+    setDeletePassword("")
+    setDeleteError("")
+    setDeleteOpen(true)
+  }
+
+  const closeDelete = () => {
+    if (deleting) return
+    setDeleteOpen(false)
+  }
+
+  const handleDeleteAccount = async () => {
+    if (deleting) return
+
+    if (deleteWord.trim().toLowerCase() !== "delete") {
+      setDeleteError('type the word "delete" to confirm')
+      return
+    }
+    if (canChangePassword && deletePassword === "") {
+      setDeleteError("enter your password to confirm")
+      return
+    }
+
+    setDeleting(true)
+    setDeleteError("")
+    try {
+      if (canChangePassword) {
+        const { error: checkError } = await supabase.auth.signInWithPassword({
+          email: session.user.email,
+          password: deletePassword,
+        })
+        if (checkError) {
+          setDeleteError("your password is wrong")
+          return
+        }
+      }
+
+      const { data } = await supabase.auth.getSession()
+      const token = data.session ? data.session.access_token : session.access_token
+
+      const response = await fetch(`${API_URL}/account`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}))
+        setDeleteError(body.detail || "could not delete your account, please try again")
+        return
+      }
+
+      await supabase.auth.signOut({ scope: "local" })
+    } catch (error) {
+      setDeleteError("could not reach the server, please try again")
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -258,7 +324,61 @@ const Settings = ({ session }) => {
               </form>
             )}
           </article>
+
+          <article className="atelier-panel danger-card">
+            <span className="panel-kicker">DANGER ZONE</span>
+            <h2 className="panel-title">Delete account</h2>
+            <p className="panel-copy">
+              Permanently delete your account, every photo in your closet, all your
+              pieces and all your saved looks. This cannot be undone.
+            </p>
+            <div className="session-footer">
+              <button
+                type="button"
+                className="btn-danger-atelier"
+                onClick={openDelete}
+              >
+                Delete my account
+              </button>
+            </div>
+          </article>
         </section>
+
+        {deleteOpen && (
+          <ConfirmModal
+            title="Delete your account?"
+            text="Everything will be erased for good: your photos, pieces and saved looks. There is no way to get them back."
+            confirmLabel={deleting ? "deleting..." : "yes, delete everything"}
+            cancelLabel="keep my account"
+            onConfirm={handleDeleteAccount}
+            onCancel={closeDelete}
+            body={
+              <>
+                <input
+                  className="confirm-input"
+                  type="text"
+                  name="confirm-word"
+                  autoComplete="off"
+                  placeholder='type "delete" to confirm'
+                  value={deleteWord}
+                  onChange={(e) => setDeleteWord(e.target.value)}
+                />
+                {canChangePassword && (
+                  <input
+                    className="confirm-input"
+                    type="password"
+                    name="confirm-password"
+                    autoComplete="new-password"
+                    placeholder="your password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                  />
+                )}
+                {deleteError && <p className="confirm-error">{deleteError}</p>}
+              </>
+            }
+          />
+        )}
       </div>
     </div>
   )

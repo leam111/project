@@ -5,7 +5,7 @@ import AuthLayout from "./AuthLayout"
 import "./Auth.css"
 import { rules } from "./passwordRules"
 
-s
+
 
 const Register = () => {
   const [email, setEmail] = useState("")

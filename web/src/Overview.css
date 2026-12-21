@@ -1,0 +1,252 @@
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+.overview-shell {
+  position: relative;
+  min-height: 100dvh;
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2rem) 4rem;
+  background:
+    radial-gradient(circle at 10% 12%, rgba(217, 75, 140, 0.12), transparent 42%),
+    radial-gradient(circle at 90% 88%, rgba(214, 166, 55, 0.15), transparent 45%),
+    var(--paper, #fbf7f4);
+  color: var(--ink, #1d171c);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+}
+
+.overview-plaid-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.24;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(214, 166, 55, 0.12) 0 2px,
+      transparent 2px 48px,
+      rgba(217, 75, 140, 0.08) 48px 50px,
+      transparent 50px 120px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(214, 166, 55, 0.12) 0 2px,
+      transparent 2px 48px,
+      rgba(217, 75, 140, 0.08) 48px 50px,
+      transparent 50px 120px
+    );
+}
+
+.overview-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.overview-header {
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line, rgba(29, 23, 28, 0.11));
+}
+
+.overview-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted, #6e626b);
+}
+
+.overview-sparkle {
+  color: var(--rose, #d94b8c);
+}
+
+.overview-heading {
+  margin: 0.25rem 0 0;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(2.5rem, 4.5vw, 3.6rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+/* Stat tiles */
+.ov-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1rem;
+}
+
+.ov-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 20px;
+  background: var(--surface, rgba(255, 253, 251, 0.92));
+  border: 1px solid var(--line, rgba(29, 23, 28, 0.11));
+  box-shadow: 0 12px 32px rgba(29, 23, 28, 0.04);
+}
+
+.ov-number {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 2.6rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.ov-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted, #6e626b);
+}
+
+/* Cards */
+.ov-card {
+  padding: 1.35rem 1.45rem;
+  border-radius: 24px;
+  background: var(--surface, rgba(255, 253, 251, 0.92));
+  border: 1px solid var(--line, rgba(29, 23, 28, 0.11));
+  box-shadow: 0 16px 40px rgba(29, 23, 28, 0.05);
+}
+
+.ov-title {
+  margin: 0 0 1rem;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.ov-note {
+  margin: 0 0 0.9rem;
+  font-size: 0.9rem;
+  color: var(--muted, #6e626b);
+}
+
+/* Color bar */
+.ov-bar {
+  display: flex;
+  height: 26px;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(29, 23, 28, 0.11));
+}
+
+.ov-bar-segment {
+  flex-basis: 0;
+  min-width: 6px;
+}
+
+.ov-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  text-transform: capitalize;
+}
+
+.ov-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ov-legend strong {
+  color: var(--muted, #6e626b);
+  font-weight: 600;
+}
+
+.ov-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(29, 23, 28, 0.18);
+}
+
+/* Piece grids */
+.ov-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.9rem;
+}
+
+.ov-piece {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.ov-piece img {
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+  padding: 0.5rem;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f7eff4 100%);
+  border: 1px solid rgba(29, 23, 28, 0.07);
+}
+
+.ov-piece-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Empty and error */
+.overview-empty {
+  text-align: center;
+  padding: 3.5rem 1.5rem;
+  border-radius: 24px;
+  background: var(--surface, rgba(255, 253, 251, 0.92));
+  border: 1px dashed var(--line-strong, rgba(29, 23, 28, 0.25));
+  color: var(--muted, #6e626b);
+}
+
+.overview-empty-script {
+  margin: 0 0 0.4rem;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 1.9rem;
+  color: var(--ink, #1d171c);
+}
+
+.overview-error {
+  color: #a61b5b;
+  font-weight: 600;
+  margin-bottom: 0.9rem;
+}
+
+.ov-btn {
+  height: 38px;
+  padding: 0 1.1rem;
+  border-radius: 10px;
+  border: 1px solid var(--line, rgba(29, 23, 28, 0.11));
+  background: #faf7f4;
+  color: var(--ink, #1d171c);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .ov-grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+
+  .ov-piece img {
+    height: 100px;
+  }
+}

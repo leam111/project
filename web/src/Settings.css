@@ -458,3 +458,27 @@
     grid-template-columns: 1fr;
   }
 }
+/* Danger zone */
+.danger-card {
+  grid-column: 1 / -1;
+  border-color: rgba(166, 27, 91, 0.3);
+}
+
+.btn-danger-atelier {
+  height: 44px;
+  padding: 0 1.3rem;
+  border-radius: 12px;
+  border: 1px solid rgba(166, 27, 91, 0.4);
+  background: #fff0f6;
+  color: #a61b5b;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.btn-danger-atelier:hover {
+  background: #a61b5b;
+  color: #ffffff;
+}

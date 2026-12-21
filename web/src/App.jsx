@@ -7,6 +7,7 @@ import Register from "./Register"
 import Shuffle from "./Shuffle"
 import Looks from "./Looks"
 import Settings from "./Settings"
+import Overview from "./Overview"
 import AtelierNav from "./AtelierNav"
 
 const App = () => {
@@ -32,11 +33,14 @@ const App = () => {
     <>
       <AtelierNav session={session} />
       <Routes>
-        <Route path="/" element={session ? <Closet session={session} /> : <Navigate to="/login" />} />
-        <Route path="/login" element={session ? <Navigate to="/" /> : <Login />} />
-        <Route path="/register" element={session ? <Navigate to="/" /> : <Register />} />
+        {/* "/" is temporary: the landing page will take it over in the next step */}
+        <Route path="/" element={<Navigate to={session ? "/closet" : "/login"} replace />} />
+        <Route path="/closet" element={session ? <Closet session={session} /> : <Navigate to="/login" />} />
+        <Route path="/login" element={session ? <Navigate to="/closet" /> : <Login />} />
+        <Route path="/register" element={session ? <Navigate to="/closet" /> : <Register />} />
         <Route path="/shuffle" element={session ? <Shuffle session={session} /> : <Navigate to="/login" />} />
         <Route path="/looks" element={session ? <Looks session={session} /> : <Navigate to="/login" />} />
+        <Route path="/overview" element={session ? <Overview session={session} /> : <Navigate to="/login" />} />
         <Route path="/settings" element={session ? <Settings session={session} /> : <Navigate to="/login" />} />
       </Routes>
     </>
