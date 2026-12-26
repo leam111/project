@@ -6,10 +6,12 @@ from PIL import Image,UnidentifiedImageError,ImageStat,ImageFilter
 from rembg import remove , new_session
 import uuid
 import re
+import time
 import colorsys
 from pydantic import BaseModel
 from typing import Optional
-
+from stylist import suggest_looks
+from llm_stylist import ai_suggest_looks
 session = new_session("silueta")
 
 import os 
@@ -50,6 +52,11 @@ class ItemUpdate(BaseModel):
     name: str
     color: Optional[str] = None
     color_hex: Optional[str] = None
+
+
+class SuggestIn(BaseModel):
+    occasion: str
+    note: Optional[str] = None
 
 
 CATEGORIES = ["top", "bottom", "shoes"]
@@ -258,6 +265,8 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     if name == "" or len(name) > 50:
         raise HTTPException(status_code=400, detail="name cannot be empty")
     color, color_hex = resolve_color(color, color_hex)
+    if color is None:
+        raise HTTPException(status_code=400, detail="please pick a color for this piece")
 
     result = remove(photo, session=session)
     buffer = BytesIO()
@@ -380,6 +389,8 @@ async def update_item(item_id: int, update: ItemUpdate, user=Depends(get_current
     if name == "" or len(name) > 50:
         raise HTTPException(status_code=400, detail="name must be between 1 and 50 characters")
     color, color_hex = resolve_color(update.color, update.color_hex)
+    if color is None:
+        raise HTTPException(status_code=400, detail="please pick a color for this piece")
 
     result = (
         supabase.table("closet")
@@ -408,6 +419,108 @@ async def update_outfit(outfit_id: int, update: OutfitUpdate, user=Depends(get_c
         raise HTTPException(status_code=404, detail="look not found")
     return result.data[0]
 
+
+def public_item(item):
+    """Only the fields the front end needs. No user_id and no storage path."""
+    return {
+        "id": item["id"],
+        "name": item["name"],
+        "category": item["category"],
+        "color": item.get("color"),
+        "color_hex": item.get("color_hex"),
+        "url": supabase.storage.from_("cutouts").get_public_url(item["image_path"]),
+    }
+
+
+# ---------- AI limit: each user can ask the AI stylist 10 times per hour ----------
+
+AI_LIMIT = 10
+AI_WINDOW_SECONDS = 3600
+ai_calls = {}   # user id -> list of times (kept in memory, resets when the server restarts)
+
+
+def ai_allowed(user_id):
+    now = time.time()
+    recent = [t for t in ai_calls.get(user_id, []) if now - t < AI_WINDOW_SECONDS]
+    if len(recent) >= AI_LIMIT:
+        ai_calls[user_id] = recent
+        return False
+    recent.append(now)
+    ai_calls[user_id] = recent
+    return True
+
+
+def count_combinations(items):
+    tops = sum(1 for item in items if item["category"] == "top")
+    bottoms = sum(1 for item in items if item["category"] == "bottom")
+    shoes = sum(1 for item in items if item["category"] == "shoes")
+    return tops * bottoms * (shoes + 1)
+
+
+@app.post("/suggest")
+def suggest(body: SuggestIn, user=Depends(get_current_user)):
+    if body.occasion not in OCCASIONS:
+        raise HTTPException(status_code=400, detail="unknown occasion")
+    if body.note is not None and len(body.note) > 200:
+        raise HTTPException(status_code=400, detail="note is too long (200 characters max)")
+
+    # only this user's items, the id comes from the verified token
+    result = supabase.table("closet").select("*").eq("user_id", user.id).execute()
+    items = result.data
+
+    has_top = any(item["category"] == "top" for item in items)
+    has_bottom = any(item["category"] == "bottom" for item in items)
+    if not has_top or not has_bottom:
+        raise HTTPException(status_code=400, detail="add at least one top and one bottom first")
+
+    suggestions = None
+    checked = None
+    engine = "rules"
+    notice = None
+
+    # 1) try the AI stylist first
+    if os.getenv("STYLIST_ENGINE", "ai") == "ai" and os.getenv("GEMINI_API_KEY"):
+        if ai_allowed(user.id):
+            try:
+                ai_looks = ai_suggest_looks(items, body.occasion, body.note)
+                suggestions = [
+                    {
+                        "title": ai_look["title"],
+                        "reason": ai_look["reason"],
+                        "score": ai_look["score"],
+                        "look": {
+                            "top": ai_look["top"],
+                            "bottom": ai_look["bottom"],
+                            "shoes": ai_look["shoes"],
+                        },
+                    }
+                    for ai_look in ai_looks
+                ]
+                checked = count_combinations(items)
+                engine = "ai"
+            except Exception as error:
+                print("Gemini failed, using the basic stylist:", type(error).__name__, str(error)[:150])
+                notice = "The AI stylist is resting, so these looks come from the basic stylist."
+        else:
+            notice = "You reached the AI limit for now, so these looks come from the basic stylist."
+
+    # 2) backup: the rule-based stylist
+    if suggestions is None:
+        suggestions, checked = suggest_looks(items, body.occasion, body.note)
+
+    response_looks = []
+    for suggestion in suggestions:
+        look = suggestion["look"]
+        response_looks.append({
+            "title": suggestion["title"],
+            "reason": suggestion["reason"],
+            "score": suggestion["score"],
+            "top": public_item(look["top"]),
+            "bottom": public_item(look["bottom"]),
+            "shoes": public_item(look["shoes"]) if look["shoes"] else None,
+        })
+
+    return {"engine": engine, "notice": notice, "combinations": checked, "looks": response_looks}
 
 
 @app.delete("/account")

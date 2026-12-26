@@ -10,7 +10,7 @@ import Settings from "./Settings"
 import Overview from "./Overview"
 import AtelierNav from "./AtelierNav"
 import Landing from "./Landing"
-
+import Stylist from "./Stylist"
 const App = () => {
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -42,6 +42,7 @@ const App = () => {
         <Route path="/looks" element={session ? <Looks session={session} /> : <Navigate to="/login" />} />
         <Route path="/overview" element={session ? <Overview session={session} /> : <Navigate to="/login" />} />
         <Route path="/settings" element={session ? <Settings session={session} /> : <Navigate to="/login" />} />
+      <Route path="/stylist" element={session ? <Stylist session={session} /> : <Navigate to="/login" />} />
       </Routes>
     </>
   )

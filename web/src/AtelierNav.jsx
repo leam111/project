@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: "/closet", label: "My Closet" },
   { to: "/overview", label: "Overview" },
   { to: "/shuffle", label: "Shuffle" },
+  { to: "/stylist", label: "Stylist" },
   { to: "/looks", label: "My Looks ♡" },
   { to: "/settings", label: "Settings" },
 ]
