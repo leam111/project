@@ -241,7 +241,7 @@ const Shuffle = ({ session }) => {
                     <p className="piece-name">{currentTop.name}</p>
                   ) : (
                     <p className="empty-msg">
-                      add a top in <Link to="/">your closet</Link> first
+                      add a top in <Link to="/closet">your closet</Link> first
                     </p>
                   )}
 
@@ -295,7 +295,7 @@ const Shuffle = ({ session }) => {
                     <p className="piece-name">{currentBottom.name}</p>
                   ) : (
                     <p className="empty-msg">
-                      add a bottom in <Link to="/">your closet</Link> first
+                      add a bottom in <Link to="/closet">your closet</Link> first
                     </p>
                   )}
 
@@ -357,7 +357,7 @@ const Shuffle = ({ session }) => {
                     <p className="piece-name">{currentShoes.name}</p>
                   ) : shoes.length === 0 ? (
                     <p className="empty-msg">
-                      shoes are optional, add some in <Link to="/">your closet</Link>
+                      shoes are optional, add some in <Link to="/closet">your closet</Link>
                     </p>
                   ) : (
                     <p className="empty-msg">shoes skipped</p>
