@@ -124,7 +124,7 @@ def color_family(color_hex):
         return "grey"
 
     if hue < 15 or hue >= 340:
-        return "pink" if l > 0.75 else "red"
+        return "pink" if l > 0.55 else "red"
     if hue < 45:
         if l < 0.4:
             return "brown"
@@ -141,6 +141,8 @@ def color_family(color_hex):
         return "blue"
     if hue < 300:
         return "purple"
+    if l < 0.3:
+        return "red" if hue >= 320 else "purple"
     return "pink"
 
 
