@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Shuffle.css"
-import { API_URL } from "./api"
+import { authFetch } from "./api"
 import Carousel from "./Carousel"
 import { OCCASIONS } from "./occasions"
 
@@ -86,11 +86,10 @@ const Shuffle = ({ session }) => {
     if (!currentTop || !currentBottom) return
     setSaving(true)
     try {
-      const response = await fetch(`${API_URL}/outfits`, {
+      const response = await authFetch("/outfits", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           top_id: currentTop.id,
@@ -126,9 +125,7 @@ const Shuffle = ({ session }) => {
 
   const loadItems = async () => {
     try {
-      const response = await fetch(`${API_URL}/getAll`, {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      })
+      const response = await authFetch("/getAll")
       if (!response.ok) {
         setLoadError("could not load your closet, please try again")
         return

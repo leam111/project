@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import "./Closet.css"
-import { API_URL } from "./api"
+import { authFetch } from "./api"
 import { APP_NAME } from "./brand"
 import ConfirmModal from "./ConfirmModal"
 import Swatch from "./Swatch"
@@ -32,9 +32,7 @@ const Closet = ({ session }) => {
 
   const loadItems = async () => {
     try {
-      const response = await fetch(`${API_URL}/getAll`, {
-        headers: { Authorization: `Bearer ${session.access_token}` }
-      })
+      const response = await authFetch("/getAll")
       if (!response.ok) {
         setLoadError("could not load your closet, please try again")
         return
@@ -79,10 +77,9 @@ const Closet = ({ session }) => {
     setUploading(true)
 
     try {
-      const response = await fetch(`${API_URL}/cutout`, {
+      const response = await authFetch("/cutout", {
         method: "POST",
-        body: formData,
-        headers: { Authorization: `Bearer ${session.access_token}` }
+        body: formData
       })
       const data = await response.json()
       if (response.ok) {
@@ -105,9 +102,8 @@ const Closet = ({ session }) => {
     const id = itemToDelete.id
     setItemToDelete(null)
     try {
-      const response = await fetch(`${API_URL}/closet/${id}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${session.access_token}` }
+      const response = await authFetch(`/closet/${id}`, {
+        method: "DELETE"
       })
       if (!response.ok) {
         setResult("could not remove this item, please try again")
@@ -135,11 +131,10 @@ const Closet = ({ session }) => {
       return
     }
     try {
-      const response = await fetch(`${API_URL}/closet/${id}`, {
+      const response = await authFetch(`/closet/${id}`, {
         method: "PATCH",
         headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           name: editName,

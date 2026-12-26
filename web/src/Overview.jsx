@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Overview.css"
-import { API_URL } from "./api"
+import { authFetch } from "./api"
 import { COLORS, MULTICOLOR_GRADIENT } from "./colors"
 import { CATEGORIES, CATEGORY_PLURALS } from "./categories"
 
@@ -36,10 +36,9 @@ const Overview = ({ session }) => {
   const loadAll = async () => {
     setLoading(true)
     try {
-      const headers = { Authorization: `Bearer ${session.access_token}` }
       const [itemsResponse, looksResponse] = await Promise.all([
-        fetch(`${API_URL}/getAll`, { headers }),
-        fetch(`${API_URL}/outfits`, { headers }),
+        authFetch("/getAll"),
+        authFetch("/outfits"),
       ])
       if (!itemsResponse.ok || !looksResponse.ok) {
         setLoadError("could not load your overview, please try again")

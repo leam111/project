@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./StylistChat.css"
 import { API_URL } from "./api"
+import { authFetch } from "./api"
 
 // examples the user can click, so the chat is never empty
 const IDEAS = [
@@ -51,11 +52,10 @@ const StylistChat = ({ session }) => {
     setLoading(true)
 
     try {
-      const response = await fetch(`${API_URL}/chat`, {
+            const response = await authFetch("/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({ message }),
       })
@@ -90,11 +90,10 @@ const StylistChat = ({ session }) => {
     setSaveState((prev) => ({ ...prev, [key]: { status: "saving" } }))
 
     try {
-      const response = await fetch(`${API_URL}/outfits`, {
+      const response = await authFetch("/outfits", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           top_id: look.top.id,

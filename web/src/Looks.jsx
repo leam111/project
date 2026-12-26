@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Looks.css"
-import { API_URL } from "./api"
+import { authFetch } from "./api"
 import { OCCASIONS } from "./occasions"
 import ConfirmModal from "./ConfirmModal"
 
@@ -24,11 +24,7 @@ const Looks = ({ session }) => {
 
   const loadLooks = async () => {
     try {
-      const response = await fetch(`${API_URL}/outfits`, {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      })
+      const response = await authFetch("/outfits")
       if (!response.ok) {
         setLoadError("could not load your looks, please try again")
         return
@@ -48,11 +44,8 @@ const Looks = ({ session }) => {
     setLookToDelete(null)
     setActionError("")
     try {
-      const response = await fetch(`${API_URL}/outfits/${id}`, {
+      const response = await authFetch(`/outfits/${id}`, {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
       })
       if (!response.ok) {
         setActionError("could not remove this look, please try again")
@@ -74,11 +67,10 @@ const Looks = ({ session }) => {
   const saveEdit = async () => {
     const id = lookToEdit.id
     try {
-      const response = await fetch(`${API_URL}/outfits/${id}`, {
+      const response = await authFetch(`/outfits/${id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           name: editName,

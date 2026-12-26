@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { supabase } from "./supabaseClient"
-import { API_URL } from "./api"
+import { authFetch } from "./api"
 import { rules, firstPasswordProblem } from "./passwordRules"
 import ConfirmModal from "./ConfirmModal"
 import "./Settings.css"
@@ -141,12 +141,8 @@ const Settings = ({ session }) => {
         }
       }
 
-      const { data } = await supabase.auth.getSession()
-      const token = data.session ? data.session.access_token : session.access_token
-
-      const response = await fetch(`${API_URL}/account`, {
+      const response = await authFetch("/account", {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       })
       if (!response.ok) {
         const body = await response.json().catch(() => ({}))
