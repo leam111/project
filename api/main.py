@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Form,UploadFile,File,HTTPException,Depends,Header
+from fastapi import FastAPI, Form,UploadFile,File,HTTPException,Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from io import BytesIO
@@ -28,9 +28,16 @@ supabase=create_client(
 
 app = FastAPI()
 
+# which websites may talk to this API (comma separated), set ALLOWED_ORIGINS in api/.env when you deploy
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"]
 )
@@ -195,30 +202,40 @@ def get_owned_item(item_id, user_id, category):
     return item
 
 
-@app.get("/")
-def hello():
-    return {"message":"hello closet! "}
+# ---------- limits: how often one user may do something expensive ----------
+# kept in memory, so the counters reset when the server restarts
+
+rate_calls = {}   # (kind, user id) -> list of times
+
+
+def rate_ok(kind, user_id, limit, window_seconds):
+    """True if the user is still under the limit (and counts this try)."""
+    now = time.time()
+    key = (kind, user_id)
+    recent = [t for t in rate_calls.get(key, []) if now - t < window_seconds]
+    if len(recent) >= limit:
+        rate_calls[key] = recent
+        return False
+    recent.append(now)
+    rate_calls[key] = recent
+    return True
+
+
+AI_LIMIT = 10                 # AI stylist requests per user per hour
+AI_WINDOW_SECONDS = 3600
+UPLOAD_LIMIT = 30             # new pieces (background removals) per user per hour
+UPLOAD_WINDOW_SECONDS = 3600
+
+AI_DOWN_NOTICE = "The AI stylist is resting, so these looks come from the basic stylist."
+AI_LIMIT_NOTICE = "You reached the AI limit for now, so these looks come from the basic stylist."
+
+
+def ai_allowed(user_id):
+    return rate_ok("ai", user_id, AI_LIMIT, AI_WINDOW_SECONDS)
 
 
 ALLOWED_TYPES=["image/jpeg","image/png","image/webp"]
 MAX_SIZE=5*1024*1024 #5 mb in bytes
-
-
-@app.post("/uploadpic")
-async def uploadpic(file: UploadFile = File(...)):
-    if file.content_type not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400, detail="Please upload a JPG, PNG or WEBP photo.")
-
-    contents = await file.read()
-
-    if len(contents) > MAX_SIZE:
-        raise HTTPException(status_code=413, detail="Photo is too big. The maximum is 5 MB.")
-
-    return {
-        "filename": file.filename,
-        "content_type": file.content_type,
-        "size_bytes": len(contents),
-    }
 
 
 @app.get("/getAll")
@@ -248,16 +265,22 @@ def check_quality(photo):
     return None
 
 
+# a plain "def" (not "async def"): removing a background is slow,
+# so FastAPI runs it in a side thread and other users are not blocked
 @app.post("/cutout")
-async def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...), color: str = Form(""), color_hex: str = Form(""), user=Depends(get_current_user)):
+def cutout(file: UploadFile = File(...), name: str = Form(...), category: str = Form(...), color: str = Form(""), color_hex: str = Form(""), user=Depends(get_current_user)):
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="please upload a jpg,png or webp photo")
-    contents = await file.read()
+
+    # read one byte more than the maximum, so a huge file is never fully loaded
+    contents = file.file.read(MAX_SIZE + 1)
     if len(contents) > MAX_SIZE:
         raise HTTPException(status_code=413, detail="photo is too big , the maximum is 5 mb")
+
     try:
         photo = Image.open(BytesIO(contents))
-    except UnidentifiedImageError:
+        photo.load()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         raise HTTPException(status_code=400, detail="the file is not a readable image")
 
     problem = check_quality(photo)
@@ -274,14 +297,37 @@ async def cutout(file: UploadFile = File(...), name: str = Form(...), category: 
     if color is None:
         raise HTTPException(status_code=400, detail="please pick a color for this piece")
 
-    result = remove(photo, session=session)
-    buffer = BytesIO()
-    result.save(buffer, format="PNG")
+    # everything above is cheap, the background removal below is the expensive part
+    if not rate_ok("upload", user.id, UPLOAD_LIMIT, UPLOAD_WINDOW_SECONDS):
+        raise HTTPException(status_code=429, detail="too many uploads, please wait a little and try again")
+
+    try:
+        result = remove(photo, session=session)
+        buffer = BytesIO()
+        result.save(buffer, format="PNG")
+    except Exception:
+        raise HTTPException(status_code=500, detail="could not remove the background, please try another photo")
+
     file_id = str(uuid.uuid4())
     path = f"{file_id}.png"
-    supabase.storage.from_("cutouts").upload(path, buffer.getvalue(), {"content-type": "image/png"})
+
+    try:
+        supabase.storage.from_("cutouts").upload(path, buffer.getvalue(), {"content-type": "image/png"})
+    except Exception:
+        raise HTTPException(status_code=500, detail="could not save the photo, please try again")
+
     public_url = supabase.storage.from_("cutouts").get_public_url(path)
-    supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id, "color": color, "color_hex": color_hex}).execute()
+
+    try:
+        supabase.table("closet").insert({"name": name, "category": category, "image_path": path, "user_id": user.id, "color": color, "color_hex": color_hex}).execute()
+    except Exception:
+        # the photo is stored but the piece was not saved: remove the photo so no orphan file stays
+        try:
+            supabase.storage.from_("cutouts").remove([path])
+        except Exception:
+            print(f"could not delete the file {path} from the bucket")
+        raise HTTPException(status_code=500, detail="could not save the piece, please try again")
+
     return {"url": public_url, "name": name, "category": category, "color": color, "color_hex": color_hex}
 
 
@@ -436,27 +482,6 @@ def public_item(item):
         "color_hex": item.get("color_hex"),
         "url": supabase.storage.from_("cutouts").get_public_url(item["image_path"]),
     }
-
-
-# ---------- AI limit: each user can ask the AI stylist 10 times per hour ----------
-
-AI_LIMIT = 10
-AI_WINDOW_SECONDS = 3600
-ai_calls = {}   # user id -> list of times (kept in memory, resets when the server restarts)
-
-AI_DOWN_NOTICE = "The AI stylist is resting, so these looks come from the basic stylist."
-AI_LIMIT_NOTICE = "You reached the AI limit for now, so these looks come from the basic stylist."
-
-
-def ai_allowed(user_id):
-    now = time.time()
-    recent = [t for t in ai_calls.get(user_id, []) if now - t < AI_WINDOW_SECONDS]
-    if len(recent) >= AI_LIMIT:
-        ai_calls[user_id] = recent
-        return False
-    recent.append(now)
-    ai_calls[user_id] = recent
-    return True
 
 
 def ai_enabled():
