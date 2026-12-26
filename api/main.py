@@ -237,7 +237,14 @@ def ai_allowed(user_id):
 ALLOWED_TYPES=["image/jpeg","image/png","image/webp"]
 MAX_SIZE=5*1024*1024 #5 mb in bytes
 
+@app.get("/health")
+def health():
+    # no login needed, and it shows nothing private.
+    # hosting services call this to know the app is alive.
+    return {"status": "ok"}
 
+
+    
 @app.get("/getAll")
 async def getAll(user=Depends(get_current_user)):
     result = (
