@@ -1,7 +1,5 @@
--- Baseline schema, reconstructed from the constraints we inspected.
--- The real tables were created step by step in the Supabase SQL Editor,
--- so compare this with the Table Editor before relying on it.
-
+-- Baseline schema. Checked against the real database on 2026-12-26:
+-- the tables, columns and constraints match (together with 002_shoes.sql).
 create table if not exists closet (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
