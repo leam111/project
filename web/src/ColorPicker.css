@@ -1,101 +1,88 @@
 .atelier-color-picker {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
   min-height: 44px;
 }
 
-.color-orb {
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.swatch-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(29, 23, 28, 0.2);
+  box-shadow: 0 2px 6px rgba(29, 23, 28, 0.08);
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.swatch-btn:hover {
+  transform: scale(1.12);
+}
+
+.swatch-btn:focus-visible,
+.custom-chip:focus-within {
+  outline: 2px solid var(--rose, #d94b8c);
+  outline-offset: 2px;
+}
+
+/* the selected swatch gets a white gap and a gold ring */
+.swatch-btn.is-selected {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--gold, #d6a637);
+}
+
+.custom-chip {
   position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  overflow: hidden;
-  display: inline-grid;
-  place-items: center;
-  border: 1.5px solid var(--line-strong, rgba(29, 23, 28, 0.24));
-  background:
-    conic-gradient(#e53935, #fdd835, #43a047, #1e88e5, #d94b8c, #e53935);
-  box-shadow: 0 2px 8px rgba(29, 23, 28, 0.08);
-  cursor: pointer;
-  transition: transform 140ms ease, border-color 140ms ease;
-}
-
-.color-orb:hover:not(.is-disabled) {
-  transform: scale(1.06);
-  border-color: var(--gold, #d6a637);
-}
-
-.color-orb.is-disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.color-orb input[type="color"] {
-  position: absolute;
-  inset: -8px;
-  width: calc(100% + 16px);
-  height: calc(100% + 16px);
-  opacity: 0;
-  cursor: pointer;
-}
-
-.color-orb input[type="color"]:disabled {
-  cursor: not-allowed;
-}
-
-.color-orb-fill {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.multicolor-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.34rem 0.7rem;
+  height: 28px;
+  padding: 0 0.7rem 0 0.4rem;
   border-radius: 999px;
   border: 1px solid var(--line, rgba(29, 23, 28, 0.12));
   background: var(--surface-solid, #ffffff);
   color: var(--ink, #1d171c);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
+  overflow: hidden;
   transition: border-color 140ms ease, background 140ms ease;
 }
 
-.multicolor-chip:hover {
+.custom-chip:hover {
   background: var(--blush, #f8e8f0);
   border-color: rgba(217, 75, 140, 0.32);
 }
 
-.multicolor-chip input[type="checkbox"] {
-  accent-color: var(--rose, #d94b8c);
-  margin: 0;
-  cursor: pointer;
+.custom-chip.is-selected {
+  border-color: var(--gold, #d6a637);
+  box-shadow: 0 0 0 2px rgba(214, 166, 55, 0.25);
 }
 
-.color-clear-btn {
-  height: 30px;
-  padding: 0 0.7rem;
-  border-radius: 999px;
-  border: 1px solid var(--line, rgba(29, 23, 28, 0.12));
-  background: #faf7f4;
-  color: var(--ink, #1d171c);
-  font-family: inherit;
-  font-size: 0.76rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 140ms ease;
+.custom-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(29, 23, 28, 0.2);
+  background: conic-gradient(#e53935, #fdd835, #43a047, #1e88e5, #d94b8c, #e53935);
 }
 
-.color-clear-btn:hover {
-  background: var(--danger-bg, #fff0f6);
-  color: var(--danger, #a61b5b);
-  border-color: rgba(166, 27, 91, 0.25);
+/* the real color input covers the whole chip but stays invisible */
+.custom-chip input[type="color"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 
 .color-readout {

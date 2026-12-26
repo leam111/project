@@ -62,6 +62,10 @@ const Closet = ({ session }) => {
       setResult("give your item a name")
       return
     }
+    if (!colorChosen) {
+      setResult("pick a color for this piece")
+      return
+    }
 
     setResult("working ....")
     setAddress("")
@@ -126,6 +130,10 @@ const Closet = ({ session }) => {
 
   const saveItemEdit = async () => {
     const id = itemToEdit.id
+    if (!editMulticolor && editColorHex === "") {
+      setEditError("pick a color for this piece")
+      return
+    }
     try {
       const response = await fetch(`${API_URL}/closet/${id}`, {
         method: "PATCH",
@@ -167,7 +175,10 @@ const Closet = ({ session }) => {
     return matchesType && matchesColor && matchesSearch
   })
 
-  const topCount = items.filter((i) => i.category === "top").length
+  // a color is chosen when "multicolor" is on, or a color was picked on the wheel
+  const colorChosen = multicolor || colorHex !== ""
+
+  const topCount = items.filter((i) => i.category === "top").length  
   const bottomCount = items.filter((i) => i.category === "bottom").length
   const shoesCount = items.filter((i) => i.category === "shoes").length
 
@@ -238,7 +249,7 @@ const Closet = ({ session }) => {
             </label>
 
             <div className="studio-field">
-              <span className="studio-label">Color (optional)</span>
+              <span className="studio-label">Color</span>
               <ColorPicker
                 hex={colorHex}
                 multicolor={multicolor}
@@ -259,13 +270,16 @@ const Closet = ({ session }) => {
           </div>
 
           <div className="upload-actions">
-            <button
+                     <button
               className="btn-atelier-primary"
               onClick={handleUpload}
-              disabled={uploading}
+              disabled={uploading || !colorChosen}
             >
               {uploading ? "Cutting out..." : "Upload & Cut Out ✦"}
             </button>
+            {!colorChosen && !result && (
+              <span className="upload-status">pick a color to continue</span>
+            )}
             {result && <span className="upload-status">{result}</span>}
           </div>
         </section>
@@ -353,8 +367,11 @@ const Closet = ({ session }) => {
               <div className="item-info">
                 <p className="item-name">{item.name}</p>
                 <div className="item-meta">
-                  {item.color && <Swatch color={item.color} hex={item.color_hex} />}
-                </div>
+                  {item.color ? (
+                    <Swatch color={item.color} hex={item.color_hex} />
+                  ) : (
+                    <span className="item-nocolor">needs a color</span>
+                  )}                </div>
               </div>
 
               <div className="item-actions">

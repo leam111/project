@@ -1,50 +1,78 @@
 import "./ColorPicker.css"
+import { SWATCHES, MULTICOLOR_GRADIENT } from "./colors"
 
-const ColorPicker = ({ hex, multicolor, onHexChange, onMulticolorChange }) => (
-  <div className="atelier-color-picker">
-    <label className={multicolor ? "color-orb is-disabled" : "color-orb"}>
-      <input
-        type="color"
-        value={hex || "#d6a637"}
-        onChange={(e) => onHexChange(e.target.value)}
-        disabled={multicolor}
-        aria-label="pick a color"
-      />
-      <span
-        className="color-orb-fill"
-        style={{ background: hex || "transparent" }}
-      />
-    </label>
+const ColorPicker = ({ hex, multicolor, onHexChange, onMulticolorChange }) => {
+  const current = (hex || "").toLowerCase()
+  const matchedSwatch = SWATCHES.find((swatch) => swatch.hex === current)
+  // a custom shade: there is a hex, but it is not one of the swatches
+  const isCustom = !multicolor && current !== "" && !matchedSwatch
 
-    <label className="multicolor-chip">
-      <input
-        type="checkbox"
-        checked={multicolor}
-        onChange={(e) => {
-          onMulticolorChange(e.target.checked)
-          if (e.target.checked) onHexChange("")
-        }}
-      />
-      <span>multicolor</span>
-    </label>
+  const pickSwatch = (swatch) => {
+    onMulticolorChange(false)
+    onHexChange(swatch.hex)
+  }
 
-    {(hex || multicolor) && (
-      <button
-        type="button"
-        className="color-clear-btn"
-        onClick={() => {
-          onHexChange("")
-          onMulticolorChange(false)
-        }}
-      >
-        clear
-      </button>
-    )}
+  const pickMulticolor = () => {
+    onMulticolorChange(true)
+    onHexChange("")
+  }
 
-    <span className="color-readout">
-      {multicolor ? "multicolor" : hex ? hex.toUpperCase() : "no color"}
-    </span>
-  </div>
-)
+  const pickCustom = (event) => {
+    onMulticolorChange(false)
+    onHexChange(event.target.value)
+  }
+
+  let readout = "pick a color"
+  if (multicolor) readout = "multicolor"
+  else if (matchedSwatch) readout = matchedSwatch.name
+  else if (isCustom) readout = current.toUpperCase()
+
+  return (
+    <div className="atelier-color-picker">
+      <div className="swatch-row" role="group" aria-label="choose a color">
+        {SWATCHES.map((swatch) => (
+          <button
+            key={swatch.name}
+            type="button"
+            className={matchedSwatch === swatch ? "swatch-btn is-selected" : "swatch-btn"}
+            style={{ background: swatch.hex }}
+            onClick={() => pickSwatch(swatch)}
+            aria-label={swatch.name}
+            aria-pressed={matchedSwatch === swatch}
+            title={swatch.name}
+          />
+        ))}
+
+        <button
+          type="button"
+          className={multicolor ? "swatch-btn is-selected" : "swatch-btn"}
+          style={{ background: MULTICOLOR_GRADIENT }}
+          onClick={pickMulticolor}
+          aria-label="multicolor"
+          aria-pressed={multicolor}
+          title="multicolor"
+        />
+
+        {/* the browser's own color panel opens only when this is clicked */}
+        <label className={isCustom ? "custom-chip is-selected" : "custom-chip"}>
+          <span
+            className="custom-dot"
+            style={isCustom ? { background: current } : undefined}
+            aria-hidden="true"
+          />
+          custom
+          <input
+            type="color"
+            value={current || "#d6a637"}
+            onChange={pickCustom}
+            aria-label="pick a custom color"
+          />
+        </label>
+      </div>
+
+      <span className="color-readout">{readout}</span>
+    </div>
+  )
+}
 
 export default ColorPicker
