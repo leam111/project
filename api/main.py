@@ -11,7 +11,7 @@ import colorsys
 from pydantic import BaseModel
 from typing import Optional
 from stylist import suggest_looks
-from llm_stylist import ai_suggest_looks
+from llm_stylist import ai_suggest_looks, ai_chat_looks
 session = new_session("silueta")
 
 import os 
@@ -57,6 +57,10 @@ class ItemUpdate(BaseModel):
 class SuggestIn(BaseModel):
     occasion: str
     note: Optional[str] = None
+
+
+class ChatIn(BaseModel):
+    message: str
 
 
 CATEGORIES = ["top", "bottom", "shoes"]
@@ -440,6 +444,9 @@ AI_LIMIT = 10
 AI_WINDOW_SECONDS = 3600
 ai_calls = {}   # user id -> list of times (kept in memory, resets when the server restarts)
 
+AI_DOWN_NOTICE = "The AI stylist is resting, so these looks come from the basic stylist."
+AI_LIMIT_NOTICE = "You reached the AI limit for now, so these looks come from the basic stylist."
+
 
 def ai_allowed(user_id):
     now = time.time()
@@ -452,6 +459,10 @@ def ai_allowed(user_id):
     return True
 
 
+def ai_enabled():
+    return os.getenv("STYLIST_ENGINE", "ai") == "ai" and bool(os.getenv("GEMINI_API_KEY"))
+
+
 def count_combinations(items):
     tops = sum(1 for item in items if item["category"] == "top")
     bottoms = sum(1 for item in items if item["category"] == "bottom")
@@ -459,14 +470,8 @@ def count_combinations(items):
     return tops * bottoms * (shoes + 1)
 
 
-@app.post("/suggest")
-def suggest(body: SuggestIn, user=Depends(get_current_user)):
-    if body.occasion not in OCCASIONS:
-        raise HTTPException(status_code=400, detail="unknown occasion")
-    if body.note is not None and len(body.note) > 200:
-        raise HTTPException(status_code=400, detail="note is too long (200 characters max)")
-
-    # only this user's items, the id comes from the verified token
+def load_closet(user):
+    """This user's pieces only (the id comes from the verified token). Needs a top and a bottom."""
     result = supabase.table("closet").select("*").eq("user_id", user.id).execute()
     items = result.data
 
@@ -474,42 +479,28 @@ def suggest(body: SuggestIn, user=Depends(get_current_user)):
     has_bottom = any(item["category"] == "bottom" for item in items)
     if not has_top or not has_bottom:
         raise HTTPException(status_code=400, detail="add at least one top and one bottom first")
+    return items
 
-    suggestions = None
-    checked = None
-    engine = "rules"
-    notice = None
 
-    # 1) try the AI stylist first
-    if os.getenv("STYLIST_ENGINE", "ai") == "ai" and os.getenv("GEMINI_API_KEY"):
-        if ai_allowed(user.id):
-            try:
-                ai_looks = ai_suggest_looks(items, body.occasion, body.note)
-                suggestions = [
-                    {
-                        "title": ai_look["title"],
-                        "reason": ai_look["reason"],
-                        "score": ai_look["score"],
-                        "look": {
-                            "top": ai_look["top"],
-                            "bottom": ai_look["bottom"],
-                            "shoes": ai_look["shoes"],
-                        },
-                    }
-                    for ai_look in ai_looks
-                ]
-                checked = count_combinations(items)
-                engine = "ai"
-            except Exception as error:
-                print("Gemini failed, using the basic stylist:", type(error).__name__, str(error)[:150])
-                notice = "The AI stylist is resting, so these looks come from the basic stylist."
-        else:
-            notice = "You reached the AI limit for now, so these looks come from the basic stylist."
+def ai_to_suggestions(ai_looks):
+    """Puts the AI looks in the same shape as the rule-based stylist."""
+    return [
+        {
+            "title": ai_look["title"],
+            "reason": ai_look["reason"],
+            "score": ai_look["score"],
+            "look": {
+                "top": ai_look["top"],
+                "bottom": ai_look["bottom"],
+                "shoes": ai_look["shoes"],
+            },
+        }
+        for ai_look in ai_looks
+    ]
 
-    # 2) backup: the rule-based stylist
-    if suggestions is None:
-        suggestions, checked = suggest_looks(items, body.occasion, body.note)
 
+def public_looks(suggestions):
+    """The looks as the front end receives them."""
     response_looks = []
     for suggestion in suggestions:
         look = suggestion["look"]
@@ -521,8 +512,109 @@ def suggest(body: SuggestIn, user=Depends(get_current_user)):
             "bottom": public_item(look["bottom"]),
             "shoes": public_item(look["shoes"]) if look["shoes"] else None,
         })
+    return response_looks
 
-    return {"engine": engine, "notice": notice, "combinations": checked, "looks": response_looks}
+
+# words that tell us the occasion when the AI is not available
+OCCASION_WORDS = [
+    ("business casual", ["business casual", "smart casual"]),
+    ("date night", ["date", "romantic", "anniversary"]),
+    ("work", ["work", "office", "meeting", "interview"]),
+    ("party", ["party", "birthday", "club", "celebration"]),
+    ("travel", ["travel", "trip", "flight", "airport", "vacation", "holiday"]),
+    ("formal", ["formal", "wedding", "gala", "ceremony"]),
+]
+
+
+def guess_occasion(message):
+    text = message.lower()
+    for occasion, words in OCCASION_WORDS:
+        for word in words:
+            if re.search(r"\b" + re.escape(word) + r"\b", text):
+                return occasion
+    return "casual"
+
+
+@app.post("/suggest")
+def suggest(body: SuggestIn, user=Depends(get_current_user)):
+    if body.occasion not in OCCASIONS:
+        raise HTTPException(status_code=400, detail="unknown occasion")
+    if body.note is not None and len(body.note) > 200:
+        raise HTTPException(status_code=400, detail="note is too long (200 characters max)")
+
+    items = load_closet(user)
+
+    suggestions = None
+    checked = None
+    engine = "rules"
+    notice = None
+
+    # 1) try the AI stylist first
+    if ai_enabled():
+        if ai_allowed(user.id):
+            try:
+                ai_looks = ai_suggest_looks(items, body.occasion, body.note)
+                suggestions = ai_to_suggestions(ai_looks)
+                checked = count_combinations(items)
+                engine = "ai"
+            except Exception as error:
+                print("Gemini failed, using the basic stylist:", type(error).__name__, str(error)[:150])
+                notice = AI_DOWN_NOTICE
+        else:
+            notice = AI_LIMIT_NOTICE
+
+    # 2) backup: the rule-based stylist
+    if suggestions is None:
+        suggestions, checked = suggest_looks(items, body.occasion, body.note)
+
+    return {"engine": engine, "notice": notice, "combinations": checked, "looks": public_looks(suggestions)}
+
+
+@app.post("/chat")
+def chat(body: ChatIn, user=Depends(get_current_user)):
+    message = body.message.strip()
+    if message == "":
+        raise HTTPException(status_code=400, detail="write a message first")
+    if len(message) > 300:
+        raise HTTPException(status_code=400, detail="message is too long (300 characters max)")
+
+    items = load_closet(user)
+
+    suggestions = None
+    checked = None
+    engine = "rules"
+    notice = None
+    occasion = None
+    intro = None
+
+    # 1) try the AI stylist first
+    if ai_enabled():
+        if ai_allowed(user.id):
+            try:
+                occasion, intro, ai_looks = ai_chat_looks(items, message, OCCASIONS)
+                suggestions = ai_to_suggestions(ai_looks)
+                checked = count_combinations(items)
+                engine = "ai"
+            except Exception as error:
+                print("Gemini failed, using the basic stylist:", type(error).__name__, str(error)[:150])
+                notice = AI_DOWN_NOTICE
+        else:
+            notice = AI_LIMIT_NOTICE
+
+    # 2) backup: guess the occasion from words, then use the rule-based stylist
+    if suggestions is None:
+        occasion = guess_occasion(message)
+        suggestions, checked = suggest_looks(items, occasion, message)
+        intro = f"Here are some looks for {occasion}."
+
+    return {
+        "engine": engine,
+        "notice": notice,
+        "occasion": occasion,
+        "intro": intro,
+        "combinations": checked,
+        "looks": public_looks(suggestions),
+    }
 
 
 @app.delete("/account")

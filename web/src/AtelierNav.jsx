@@ -7,7 +7,6 @@ const NAV_ITEMS = [
   { to: "/closet", label: "My Closet" },
   { to: "/overview", label: "Overview" },
   { to: "/shuffle", label: "Shuffle" },
-  { to: "/stylist", label: "Stylist" },
   { to: "/looks", label: "My Looks ♡" },
   { to: "/settings", label: "Settings" },
 ]
@@ -47,7 +46,8 @@ const AtelierNav = ({ session }) => {
   return (
     <header className="atelier-nav-shell">
       <div className="atelier-nav-inner">
-        <NavLink to="/closet" className="atelier-brand">          <span className="atelier-brand-mark" aria-hidden="true">✦</span>
+        <NavLink to="/closet" className="atelier-brand">
+          <span className="atelier-brand-mark" aria-hidden="true">✦</span>
           <span className="atelier-brand-text">Atelier</span>
         </NavLink>
 

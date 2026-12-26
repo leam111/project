@@ -1,57 +1,84 @@
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
 import { Link } from "react-router-dom"
 import "./Stylist.css"
 import { API_URL } from "./api"
 
-// same list as OCCASIONS in main.py
-const OCCASION_CHOICES = ["casual", "work", "party", "date night", "travel", "formal", "business casual"]
+// examples the user can click, so the page is never empty
+const IDEAS = [
+  "I have a date tonight and it is raining",
+  "Something comfy for a work day",
+  "A cute look for a birthday party",
+]
 
 const Stylist = ({ session }) => {
-  const [occasion, setOccasion] = useState("casual")
-  const [note, setNote] = useState("")
-  const [looks, setLooks] = useState([])
-  const [shownOccasion, setShownOccasion] = useState("")
+  // every bubble: { id, role: "user" | "stylist" | "error", text, ... }
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState("")
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
-  const [asked, setAsked] = useState(false)
-  // one entry per look: { status: "saving" | "saved" | "error", message }
+  // one entry per look, key is "messageId-index": { status: "saving" | "saved" | "error", message }
   const [saveState, setSaveState] = useState({})
+  const nextId = useRef(1)
 
-  const handleSubmit = async (event) => {
-    event.preventDefault()
+  // after a new message, scroll so the last question is at the top
+  useEffect(() => {
+    const lastUser = [...messages].reverse().find((m) => m.role === "user")
+    if (!lastUser) return
+    const element = document.getElementById(`msg-${lastUser.id}`)
+    if (element) element.scrollIntoView({ behavior: "smooth", block: "start" })
+  }, [messages])
+
+  const addMessage = (message) => {
+    const id = nextId.current
+    nextId.current += 1
+    setMessages((prev) => [...prev, { ...message, id }])
+  }
+
+  const sendMessage = async (text) => {
+    const message = text.trim()
+    if (message === "" || loading) return
+
+    addMessage({ role: "user", text: message })
+    setInput("")
     setLoading(true)
-    setError("")
-    setSaveState({})
 
     try {
-      const response = await fetch(`${API_URL}/suggest`, {
+      const response = await fetch(`${API_URL}/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ occasion, note }),
+        body: JSON.stringify({ message }),
       })
       const data = await response.json()
       if (!response.ok) {
-        setError(data.detail || "something went wrong, please try again")
-        setLooks([])
+        const problem = typeof data.detail === "string" ? data.detail : "something went wrong, please try again"
+        addMessage({ role: "error", text: problem })
         return
       }
-      setLooks(data.looks)
-      setShownOccasion(occasion)
-      setAsked(true)
+      addMessage({
+        role: "stylist",
+        text: data.intro,
+        looks: data.looks,
+        engine: data.engine,
+        notice: data.notice,
+        occasion: data.occasion,
+      })
     } catch (err) {
-      setError("could not reach the server, please try again")
-      setLooks([])
+      addMessage({ role: "error", text: "could not reach the server, please try again" })
     } finally {
       setLoading(false)
     }
   }
 
-  const handleSave = async (index) => {
-    const look = looks[index]
-    setSaveState((prev) => ({ ...prev, [index]: { status: "saving" } }))
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    sendMessage(input)
+  }
+
+  const handleSave = async (messageId, index, look, occasion) => {
+    const key = `${messageId}-${index}`
+    setSaveState((prev) => ({ ...prev, [key]: { status: "saving" } }))
 
     try {
       const response = await fetch(`${API_URL}/outfits`, {
@@ -65,35 +92,34 @@ const Stylist = ({ session }) => {
           bottom_id: look.bottom.id,
           shoes_id: look.shoes ? look.shoes.id : null,
           name: look.title,
-          occasion: shownOccasion,
+          occasion: occasion,
         }),
       })
 
       if (response.status === 409) {
         setSaveState((prev) => ({
           ...prev,
-          [index]: { status: "saved", message: "already in your looks ♡" },
+          [key]: { status: "saved", message: "already in your looks ♡" },
         }))
         return
       }
       const data = await response.json()
       if (!response.ok) {
+        const problem = typeof data.detail === "string" ? data.detail : "could not save, please try again"
         setSaveState((prev) => ({
           ...prev,
-          [index]: { status: "error", message: data.detail || "could not save, please try again" },
+          [key]: { status: "error", message: problem },
         }))
         return
       }
-      setSaveState((prev) => ({ ...prev, [index]: { status: "saved", message: "saved to your looks ♡" } }))
+      setSaveState((prev) => ({ ...prev, [key]: { status: "saved", message: "saved to your looks ♡" } }))
     } catch (err) {
       setSaveState((prev) => ({
         ...prev,
-        [index]: { status: "error", message: "could not reach the server, please try again" },
+        [key]: { status: "error", message: "could not reach the server, please try again" },
       }))
     }
   }
-
-  const needsMorePieces = error.includes("at least one top and one bottom")
 
   return (
     <div className="st-shell">
@@ -107,111 +133,140 @@ const Stylist = ({ session }) => {
           </span>
           <h1 className="st-heading">Stylist</h1>
           <p className="st-sub">
-            Tell me the occasion and I will build looks from your own closet.
+            Tell me what you are up to and I will build looks from your own closet.
           </p>
         </header>
 
-        <form className="st-card st-form" onSubmit={handleSubmit}>
-          <label className="st-field">
-            <span className="st-label">Occasion</span>
-            <select
-              className="st-input"
-              value={occasion}
-              onChange={(e) => setOccasion(e.target.value)}
-            >
-              {OCCASION_CHOICES.map((choice) => (
-                <option key={choice} value={choice}>{choice}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="st-field st-field-grow">
-            <span className="st-label">Anything I should know? (optional)</span>
-            <input
-              className="st-input"
-              type="text"
-              maxLength={200}
-              placeholder="e.g. it's raining, I want to be comfortable"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
-
-          <button className="st-btn" type="submit" disabled={loading}>
-            {loading ? "Styling..." : asked ? "Style me again ✦" : "Style me ✦"}
-          </button>
-        </form>
-
-        {error && (
-          <div className="st-empty">
-            <p className="st-error">{error}</p>
-            {needsMorePieces && (
-              <p>
-                Add pieces in <Link to="/closet">your closet</Link> and come back.
-              </p>
-            )}
-          </div>
-        )}
-
-        {looks.length > 0 && (
-          <section className="st-results" aria-label="Suggested looks">
-            {looks.map((look, index) => {
-              const state = saveState[index]
-              const names = [look.top.name, look.bottom.name, look.shoes && look.shoes.name]
-                .filter(Boolean)
-                .join(" + ")
-              return (
-                <article className="st-look" key={index}>
-                  <header className="st-look-head">
-                    <h2 className="st-look-title">{look.title}</h2>
-                    <span className="st-look-badge">{shownOccasion}</span>
-                  </header>
-
-                  <div className={look.shoes ? "st-pair has-shoes" : "st-pair"}>
-                    <div className="st-slot">
-                      <img src={look.top.url} alt={look.top.name} />
-                    </div>
-                    <div className="st-slot">
-                      <img src={look.bottom.url} alt={look.bottom.name} />
-                    </div>
-                    {look.shoes && (
-                      <div className="st-slot st-slot-shoes">
-                        <img src={look.shoes.url} alt={look.shoes.name} />
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="st-names">{names}</p>
-                  <p className="st-reason">{look.reason}</p>
-
-                  <button
-                    type="button"
-                    className="st-save"
-                    onClick={() => handleSave(index)}
-                    disabled={state && (state.status === "saving" || state.status === "saved")}
-                  >
-                    {!state && "Save this look ♡"}
-                    {state && state.status === "saving" && "Saving..."}
-                    {state && state.status === "saved" && "Saved ♡"}
-                    {state && state.status === "error" && "Try saving again"}
-                  </button>
-                  {state && state.message && (
-                    <p className={state.status === "error" ? "st-note st-note-error" : "st-note"}>
-                      {state.message}
-                    </p>
-                  )}
-                </article>
-              )
-            })}
-          </section>
-        )}
-
-        {!asked && !error && !loading && (
+        {messages.length === 0 && !loading && (
           <div className="st-empty">
             <p className="st-empty-script">“What should I wear?”</p>
-            <p>Pick an occasion above and press Style me.</p>
+            <p>Write a message below, or try one of these:</p>
+            <div className="st-chips">
+              {IDEAS.map((idea) => (
+                <button
+                  key={idea}
+                  type="button"
+                  className="st-chip"
+                  onClick={() => sendMessage(idea)}
+                >
+                  {idea}
+                </button>
+              ))}
+            </div>
           </div>
         )}
+
+        <div className="st-chat">
+          {messages.map((message) => {
+            if (message.role === "user") {
+              return (
+                <div className="st-msg st-msg-user" key={message.id} id={`msg-${message.id}`}>
+                  <p className="st-bubble st-bubble-user">{message.text}</p>
+                </div>
+              )
+            }
+
+            if (message.role === "error") {
+              const needsMorePieces = message.text.includes("at least one top and one bottom")
+              return (
+                <div className="st-msg st-msg-stylist" key={message.id}>
+                  <div className="st-bubble st-bubble-stylist">
+                    <p className="st-error">{message.text}</p>
+                    {needsMorePieces && (
+                      <p>
+                        Add pieces in <Link to="/closet">your closet</Link> and come back.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )
+            }
+
+            return (
+              <div className="st-msg st-msg-stylist" key={message.id}>
+                <p className="st-bubble st-bubble-stylist">{message.text}</p>
+
+                <div className="st-engine">
+                  <span className={message.engine === "ai" ? "st-engine-label" : "st-engine-label is-basic"}>
+                    {message.engine === "ai" ? "✦ Styled by AI" : "Basic stylist"}
+                  </span>
+                  {message.notice && <p className="st-engine-notice">{message.notice}</p>}
+                </div>
+
+                <section className="st-results" aria-label="Suggested looks">
+                  {message.looks.map((look, index) => {
+                    const state = saveState[`${message.id}-${index}`]
+                    const names = [look.top.name, look.bottom.name, look.shoes && look.shoes.name]
+                      .filter(Boolean)
+                      .join(" + ")
+                    return (
+                      <article className="st-look" key={index}>
+                        <header className="st-look-head">
+                          <h2 className="st-look-title">{look.title}</h2>
+                          <span className="st-look-badge">{message.occasion}</span>
+                        </header>
+
+                        <div className={look.shoes ? "st-pair has-shoes" : "st-pair"}>
+                          <div className="st-slot">
+                            <img src={look.top.url} alt={look.top.name} />
+                          </div>
+                          <div className="st-slot">
+                            <img src={look.bottom.url} alt={look.bottom.name} />
+                          </div>
+                          {look.shoes && (
+                            <div className="st-slot st-slot-shoes">
+                              <img src={look.shoes.url} alt={look.shoes.name} />
+                            </div>
+                          )}
+                        </div>
+
+                        <p className="st-names">{names}</p>
+                        <p className="st-reason">{look.reason}</p>
+
+                        <button
+                          type="button"
+                          className="st-save"
+                          onClick={() => handleSave(message.id, index, look, message.occasion)}
+                          disabled={state && (state.status === "saving" || state.status === "saved")}
+                        >
+                          {!state && "Save this look ♡"}
+                          {state && state.status === "saving" && "Saving..."}
+                          {state && state.status === "saved" && "Saved ♡"}
+                          {state && state.status === "error" && "Try saving again"}
+                        </button>
+                        {state && state.message && (
+                          <p className={state.status === "error" ? "st-note st-note-error" : "st-note"}>
+                            {state.message}
+                          </p>
+                        )}
+                      </article>
+                    )
+                  })}
+                </section>
+              </div>
+            )
+          })}
+
+          {loading && (
+            <div className="st-msg st-msg-stylist">
+              <p className="st-bubble st-bubble-stylist st-typing">Styling...</p>
+            </div>
+          )}
+        </div>
+
+        <form className="st-card st-chat-form" onSubmit={handleSubmit}>
+          <input
+            className="st-input"
+            type="text"
+            maxLength={300}
+            placeholder="Tell me what you are up to..."
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+          />
+          <button className="st-btn" type="submit" disabled={loading || input.trim() === ""}>
+            {loading ? "Styling..." : "Send ✦"}
+          </button>
+        </form>
       </div>
     </div>
   )
